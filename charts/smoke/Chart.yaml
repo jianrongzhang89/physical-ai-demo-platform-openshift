@@ -1,0 +1,9 @@
+apiVersion: v2
+name: smoke
+description: Test consumer of the Physical AI platform library
+version: 0.1.0
+type: application
+dependencies:
+  - name: physical-ai-common
+    version: 0.1.0
+    repository: file://../physical-ai-common

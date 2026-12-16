@@ -1,0 +1,71 @@
+# Historical identities only. Never use these as release defaults.
+inventoryRevision: 3dfd8c7ad84a7f27068ec4c29847abd929073864
+sourceRevision: d84fa67cdab40df1347db47bb2f8a1bc3fa004c3
+images:
+  guard:
+    digest: sha256:348fc584e70b07c6f73f9e428623240da5fc4c81ead630f0cb051c18de2d4371
+    profiles:
+    - hotel-mat
+    targets:
+    - mat-guard
+  camera:
+    digest: sha256:c3ba94bbcbbe2283f1c46ea0f2baba398da313ffe83d2b59a63272ef91d95ebf
+    profiles:
+    - hotel-mat
+    targets:
+    - mat-camera
+  viewer:
+    digest: sha256:d417c9f252d1f89dd859290a4bca1f634bcfd7d3cde6d1702c409d432bd48894
+    profiles:
+    - hotel-mat
+    targets:
+    - mat-viewer
+  robotics:
+    digest: sha256:46042806035753067de14010aff4eb5d2c63e929f7c5a93e1c139311ee06c99e
+    profiles:
+    - hotel-patrol
+    - warehouse-deck
+    targets:
+    - hotel-patrol
+    - warehouse-worker
+  adapter:
+    digest: sha256:20ea4f5e6bc30646f48b29895eb071d40403f8c20b0c1526aeacf06dce716d4b
+    profiles:
+    - hotel-mat
+    - hotel-patrol
+    targets:
+    - sam3-adapter
+  predictor:
+    digest: sha256:f9bcc273a164f741426079ccf4c9d2269c9ec5e9530845029e593bf466a3aa2e
+    profiles:
+    - hotel-mat
+    - hotel-patrol
+    targets:
+    - sam3-server
+  router:
+    digest: sha256:137310456cc7a75d955063513207c737f25071fbb74fd7641835c50ab8e3369f
+    profiles:
+    - hotel-mat
+    - warehouse-deck
+    targets:
+    - zenoh-router
+  bridge:
+    digest: sha256:38f162ae5236412f4f02e77927e22585356f7e706db39ec1c6194b9bd0d05b18
+    profiles:
+    - hotel-mat
+    - warehouse-deck
+    targets:
+    - zenoh-bridge
+  pytorch:
+    digest: sha256:f35ce6caacf4e34d8301f1867c67227cbafdcf76abd6588b09df7960a55ea869
+    profiles:
+    - warehouse-deck
+    targets:
+    - warehouse-training
+    - warehouse-serving
+  objectStore:
+    digest: sha256:fdbc0d5b977a24ad86a8525f49c6bec64fe869742f92b9009957e67f80729ae4
+    profiles:
+    - warehouse-deck
+    targets:
+    - minio

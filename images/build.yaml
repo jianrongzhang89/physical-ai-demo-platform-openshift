@@ -1,0 +1,10 @@
+version: 1
+targets:
+  smoke:
+    platform: linux/amd64
+    context: images/smoke
+    recipe: Containerfile
+    parents: []
+    buildArgs:
+      BASE: busybox
+    test: tests/smoke-image.sh

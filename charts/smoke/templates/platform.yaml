@@ -1,0 +1,7 @@
+{{ include "physical-ai.serviceAccount" . }}
+---
+{{ include "physical-ai.service" . }}
+---
+{{ include "physical-ai.networkPolicy" . }}
+---
+{{ include "physical-ai.viewerRoute" . }}

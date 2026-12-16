@@ -1,0 +1,12 @@
+# The release supplies the image.
+viewer:
+  enabled: false
+service:
+  port: 8080
+resources:
+  requests:
+    cpu: 10m
+    memory: 8Mi
+  limits:
+    cpu: 100m
+    memory: 32Mi

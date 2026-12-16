@@ -1,0 +1,42 @@
+# Synthetic inputs only. These exercise the pinned auditors, not a live robot.
+hotel-patrol:
+  positive:
+    status: PASS
+    task_id: synthetic-patrol
+    fleet_idle_at_l1: true
+    floor_transitions: [[L1, L3], [L3, L1]]
+    floor_history: [{wall_time: 1}, {wall_time: 3}, {wall_time: 5}]
+    nav2_action_statuses: {outbound: 4, return: 4}
+    moving_semantic_plans: 1
+    minimum_moving_plan_hull_clearance_m: 0.65
+    adapter_status: {backend: http, emitted_results: 5}
+    payload_history: [{state: attached}, {state: detached}, {state: attached}, {state: detached}]
+    plans:
+      - {level: L1, wall_time: 6, moving_speed_mps: 0.2, semantic_mat_cells: 12, mat_minimum_hull_clearance_m: 0.65}
+    physics_history:
+      - {x: 16.98, y: -24.22, z: 8, lift2_z: 8, roll: 0, pitch: 0}
+      - {x: 20, y: -24, z: 16, nav_active: true, roll: 0, pitch: 0}
+      - {x: 15.402, y: -31.594, z: 0, hull_clearance_m: 0.63, roll: 0, pitch: 0}
+  negative_override:
+    floor_transitions: [[L1, L3]]
+  expected_error: expected RMF floor round trip was not recorded
+hotel-mat:
+  summary:
+    passed: true
+    phase6_goal_xy: [19.4008, -31.594]
+    phase6_mat_ground_truth: {xmax: 18.0014}
+  positive:
+    armed: false
+    applied_vx: 0
+    applied_wz: 0
+    physical: {x: 19.33718, y: -31.53489, speed: 0, angular_speed: 0}
+  negative_override: {armed: true}
+warehouse-deck:
+  final_s: 216.462
+  positive:
+    gazebo: {ns: 216462000000}
+    rmf: {max_lag_s: 0.316, relay: {ns: 216462000000, samples: 3302}}
+    nav2: {max_lag_s: 0.302, relay: {ns: 216462000000, samples: 3302}}
+  negative_override:
+    nav2: {max_lag_s: 0.302, relay: {ns: 216461999999, samples: 3302}}
+  expected_error: nav2 clock failed to follow Gazebo

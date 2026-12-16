@@ -1,0 +1,5 @@
+apiVersion: v2
+name: physical-ai-common
+description: Shared OpenShift workload and viewer resources
+type: library
+version: 0.1.0
