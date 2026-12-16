@@ -1,0 +1,109 @@
+ARG BASE
+FROM ${BASE}
+USER 0
+ARG RMF_DEMOS_COMMIT=3f7b9727ce39ba421ba5727eed9d8612f1c85f66
+ENV PHASE8_MULTILEVEL_SEMANTIC=1 INITIAL_YAW=1.755291
+WORKDIR /opt/rmf_demos_ws
+RUN git clone https://github.com/open-rmf/rmf_demos.git src/rmf_demos \
+    && git -C src/rmf_demos checkout "${RMF_DEMOS_COMMIT}" \
+    && sed -i 's|maps/\*.building.yaml|maps/hotel/hotel.building.yaml|' src/rmf_demos/rmf_demos_maps/CMakeLists.txt \
+    && . /opt/ros/jazzy/setup.sh \
+    && colcon build --merge-install --packages-select rmf_demos_maps rmf_demos_assets \
+         --parallel-workers 2 \
+         --cmake-args -DNO_DOWNLOAD_MODELS=ON -DCMAKE_BUILD_TYPE=Release \
+    && mkdir -p /opt/rmf_demos_ws/hotel-models \
+    && cp -a build/rmf_demos_maps/maps/hotel/models/. /opt/rmf_demos_ws/hotel-models/ \
+    && rm -rf build log src/rmf_demos/.git
+
+COPY scripts/prepare_hotel_baseline.py /tmp/prepare_hotel_baseline.py
+COPY scripts/patch_hotel_world_add_robot.py /tmp/patch_hotel_world_add_robot.py
+COPY scripts/patch_hotel_robot_physics.py /tmp/patch_hotel_robot_physics.py
+COPY scripts/patch_hotel_lift_wall_collisions.py /tmp/patch_hotel_lift_wall_collisions.py
+COPY scripts/hotel-build/create_stubs.py /tmp/create_hotel_stubs.py
+COPY scripts/semantic-navigation/install_phase1_camera.py /tmp/semantic-navigation/install_phase1_camera.py
+COPY scripts/semantic-navigation/SemanticCaptureTrace.hh /tmp/SemanticCaptureTrace.hh
+COPY scripts/semantic-navigation/gz-capture-trace.patch /tmp/gz-capture-trace.patch
+RUN mkdir -p /opt/ros2-demo/hotel-assets \
+    && WORLD=/opt/rmf_demos_ws/install/share/rmf_demos_maps/maps/hotel/hotel.world \
+    && BUILDING=/opt/rmf_demos_ws/src/rmf_demos/rmf_demos_maps/maps/hotel/hotel.building.yaml \
+    && GRAPH=/opt/rmf_demos_ws/install/share/rmf_demos_maps/maps/hotel/nav_graphs/0.yaml \
+    && python3 /tmp/prepare_hotel_baseline.py \
+         --building "$BUILDING" --world "$WORLD" --maps "$(dirname "$BUILDING")" \
+         --nav-graph "$GRAPH" --output /opt/ros2-demo/hotel-assets \
+         --commit "$RMF_DEMOS_COMMIT" --phase8-semantic \
+      && cp -a /opt/rmf_demos_ws/hotel-models /opt/ros2-demo/hotel-assets/models \
+       && python3 /tmp/patch_hotel_robot_physics.py /opt/ros2-demo/hotel-assets/hotel.world \
+      && python3 /tmp/patch_hotel_lift_wall_collisions.py /opt/ros2-demo/hotel-assets/hotel.world \
+      && STUB_MODEL_BASE=/opt/ros2-demo/hotel-assets/models python3 /tmp/create_hotel_stubs.py \
+     && python3 -m py_compile /tmp/prepare_hotel_baseline.py \
+       && rm /tmp/prepare_hotel_baseline.py /tmp/patch_hotel_world_add_robot.py \
+            /tmp/patch_hotel_robot_physics.py /tmp/patch_hotel_lift_wall_collisions.py \
+            /tmp/create_hotel_stubs.py
+
+COPY config/nav2 /opt/ros2-demo/config/nav2
+COPY config/cyclonedds/hotel-nav2-rmf.xml /opt/ros2-demo/config/cyclonedds.xml
+COPY scripts/semantic-navigation/rgbd-camera-timing-bridge.yaml /opt/ros2-demo/config/phase8-rgbd-camera-bridge.yaml
+COPY scripts/semantic-navigation/camera_compressor.py scripts/semantic-navigation/rgbd_pairing.py scripts/semantic-navigation/camera_qos.py /opt/ros2-demo/scripts/
+COPY config/rmf/fleet_config.hotel_nav2.yaml /opt/ros2-demo/rmf/fleet_config.yaml
+COPY scripts/local_nav2_fleet_adapter.py scripts/local_nav2_fleet_adapter_contract.py /opt/ros2-demo/scripts/
+COPY scripts/odom_tf_authority.py /opt/ros2-demo/scripts/odom_tf_authority.py
+COPY scripts/scan_frame_rewriter.py /opt/ros2-demo/scripts/scan_frame_rewriter.py
+COPY scripts/phase8_lift_payload.py scripts/phase8_lift_maps.py scripts/phase8_sim_odometry.py scripts/phase8_physics_monitor.py /opt/ros2-demo/scripts/
+COPY apps/semantic-safety/support_geometry.py /opt/ros2-demo/scripts/support_geometry.py
+COPY scripts/lift_request_relay.py /opt/ros2-demo/scripts/lift_request_relay.py
+COPY scripts/camera_follow_supervisor.py /opt/ros2-demo/scripts/camera_follow_supervisor.py
+COPY scripts/validate_hotel_baseline.py /opt/ros2-demo/scripts/validate_hotel_baseline.py
+COPY demo/phase8_multilevel_trial.py /opt/ros2-demo/scripts/phase8_multilevel_trial.py
+COPY entrypoints/entrypoint-hotel-nav2-rmf.sh /entrypoint-hotel-nav2-rmf.sh
+COPY scripts/turtlebot3_waffle.urdf /opt/ros2-demo/robot/turtlebot3_waffle.urdf
+COPY config/hotel/xorg-dummy.conf /etc/X11/xorg-dummy.conf
+COPY scripts/patch_nav2_disable_docking.py /tmp/patch_nav2_disable_docking.py
+COPY apps/semantic-costmap /tmp/phase8-semantic-costmap
+RUN mkdir -p /opt/ros2-demo/maps /opt/ros2-demo/rmf \
+    && cp /opt/ros2-demo/hotel-assets/nav_graph.yaml /opt/ros2-demo/rmf/nav_graph.yaml \
+    && cp /opt/ros2-demo/hotel-assets/maps/hotel_*.yaml /opt/ros2-demo/maps/ \
+    && cp /opt/ros2-demo/hotel-assets/maps/hotel_*.pgm /opt/ros2-demo/maps/ \
+     && python3 /opt/ros2-demo/scripts/validate_hotel_baseline.py /opt/ros2-demo/hotel-assets \
+     && python3 /tmp/patch_nav2_disable_docking.py \
+     && rm /tmp/patch_nav2_disable_docking.py \
+     && chmod +x /entrypoint-hotel-nav2-rmf.sh /opt/ros2-demo/scripts/*.py
+
+# Build and test the recovery layer using the development packages in robotics-base.
+RUN mkdir -p /opt/semantic-costmap-ws/src \
+      && cp -a /tmp/phase8-semantic-costmap /opt/semantic-costmap-ws/src/demo_semantic_costmap \
+      && . /opt/ros/jazzy/setup.sh \
+      && colcon build --merge-install --base-paths /opt/semantic-costmap-ws/src \
+           --build-base /tmp/phase8-semantic-build --install-base /opt/semantic-costmap-ws/install \
+           --packages-select demo_semantic_costmap \
+           --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+      && . /opt/semantic-costmap-ws/install/setup.sh \
+      && colcon test --base-paths /opt/semantic-costmap-ws/src --build-base /tmp/phase8-semantic-build --install-base /opt/semantic-costmap-ws/install --merge-install --return-code-on-test-failure \
+      && colcon test-result --test-result-base /tmp/phase8-semantic-build --verbose \
+      && rm -rf /tmp/phase8-semantic-costmap
+
+RUN git clone https://github.com/gazebosim/gz-sensors.git /tmp/phase8-gz-sensors \
+      && git -C /tmp/phase8-gz-sensors checkout 9348f9fe8a11b9d50381819f51e17e136aedab8a \
+      && patch -d /tmp/phase8-gz-sensors -p1 < /tmp/gz-capture-trace.patch \
+      && cp /tmp/SemanticCaptureTrace.hh /tmp/phase8-gz-sensors/src/SemanticCaptureTrace.hh \
+      && mkdir -p /opt/semantic-navigation/capture-lib \
+      && g++ -std=c++17 -O2 -fPIC -shared -DRgbdCameraSensor_EXPORTS \
+           -I/tmp/phase8-gz-sensors -I/tmp/phase8-gz-sensors/src \
+           /tmp/phase8-gz-sensors/src/RgbdCameraSensor.cc \
+           $(pkg-config --cflags --libs gz-sensors8-camera gz-sensors8-rendering gz-common5-profiler) \
+           -lgz-sensors8-camera -lgz-sensors8-rendering \
+           -Wl,-z,defs -Wl,-soname,libgz-sensors8-rgbd_camera.so.8 \
+           -o /opt/semantic-navigation/capture-lib/libgz-sensors8-rgbd_camera.so.8 \
+      && ldd /opt/semantic-navigation/capture-lib/libgz-sensors8-rgbd_camera.so.8 \
+      && rm -rf /tmp/phase8-gz-sensors
+
+ENV GZ_SIM_RESOURCE_PATH=/opt/ros2-demo/hotel-assets/models:/opt/ros2-demo/hotel-assets:/opt/rmf_demos_ws/install/share/rmf_demos_assets/models \
+    GZ_SIM_SYSTEM_PLUGIN_PATH=/opt/ros/jazzy/opt/gz_sim_vendor/lib/gz-sim-8/plugins \
+    CYCLONEDDS_URI=file:///opt/ros2-demo/config/cyclonedds.xml
+WORKDIR /opt/ros2-demo
+COPY locks/runtime-asset-sha256.txt /opt/ros2-demo/hotel.sha256
+COPY scripts/restore_texture_timestamps.py /tmp/
+RUN python3 /tmp/restore_texture_timestamps.py hotel-assets hotel.sha256 \
+    && python3 scripts/phase8_lift_maps.py --source /opt/ros2-demo/maps --models /opt/ros2-demo/hotel-assets/models --output /tmp/phase8-maps \
+    && sha256sum --quiet -c hotel.sha256 && rm -rf /tmp/phase8-maps
+USER 1001
+CMD ["/entrypoint-hotel-nav2-rmf.sh"]

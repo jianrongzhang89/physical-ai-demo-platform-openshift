@@ -1,0 +1,2 @@
+# Preserve the leading space on empty context lines in unified diffs.
+*.patch whitespace=-blank-at-eol

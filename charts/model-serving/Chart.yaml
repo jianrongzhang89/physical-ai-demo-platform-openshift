@@ -1,0 +1,9 @@
+apiVersion: v2
+name: model-serving
+description: Private SAM3 predictor on OpenShift AI
+version: 0.1.0
+type: application
+dependencies:
+  - name: physical-ai-common
+    version: 0.1.0
+    repository: file://../physical-ai-common

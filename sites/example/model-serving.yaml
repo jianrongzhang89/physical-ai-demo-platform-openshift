@@ -1,0 +1,3 @@
+clientNamespace: hotel-demos
+checkpointClaim: sam3-checkpoint
+tlsSecret: sam3-serving-tls

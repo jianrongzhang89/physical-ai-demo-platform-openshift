@@ -1,0 +1,22 @@
+ARG BASE
+FROM ${BASE}
+USER 0
+COPY locks/apt-sources.sh locks/ros-snapshot.asc /tmp/
+RUN sh /tmp/apt-sources.sh
+COPY locks/adapter.apt locks/adapter.dpkg /opt/
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      $(cat /opt/adapter.apt) \
+    && dpkg-query -W | cmp - /opt/adapter.dpkg \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /opt/semantic-perception
+COPY apps/semantic-perception/*.py /opt/semantic-perception/
+COPY apps/semantic-safety/phase7_prompt_permit.py /opt/semantic-perception/phase7_prompt_permit.py
+COPY apps/semantic-perception/tests /opt/semantic-perception/tests
+COPY apps/semantic-perception/tests_ros /opt/semantic-perception/tests_ros
+RUN python3 -c 'import importlib.util; assert importlib.util.find_spec("torch") is None' \
+    && python3 -m unittest discover -s tests -v \
+    && bash -ec 'source /opt/ros/jazzy/setup.bash; python3 -m unittest discover -s tests_ros -v' \
+    && chmod -R a=rX /opt/semantic-perception
+ENV PYTHONPATH=/opt/semantic-perception PYTHONDONTWRITEBYTECODE=1 RMW_IMPLEMENTATION=rmw_cyclonedds_cpp SEMANTIC_BACKEND=http HOME=/tmp ROS_LOG_DIR=/tmp/ros-logs
+USER 1001
+ENTRYPOINT ["/bin/bash", "-c", "source /opt/ros/jazzy/setup.bash; exec python3 /opt/semantic-perception/sam3_ros_node.py"]

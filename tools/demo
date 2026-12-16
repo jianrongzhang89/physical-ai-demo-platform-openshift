@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Build and render the platform smoke test from this checkout."""
+"""Build and render Physical AI workloads from locked source inputs."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -13,11 +14,12 @@ from tempfile import TemporaryDirectory
 
 try:
     import yaml
+    import builds
 except ImportError:
     sys.exit("Install the Python dependencies from requirements.txt first")
 
 ROOT = Path(__file__).resolve().parents[1]
-CHART = ROOT / "charts/smoke"
+
 IMAGE = r"[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+@sha256:[a-f0-9]{64}"
 
 
@@ -52,25 +54,6 @@ def pinned(image):
     return image
 
 
-def build_command():
-    plan = mapping(ROOT / "images/build.yaml")
-    if plan["version"] != 1 or set(plan["targets"]) != {"smoke"}:
-        raise ValueError("expected version 1 build plan with target smoke")
-    target = plan["targets"]["smoke"]
-    context = local(target["context"])
-    recipe = local(Path(target["context"]) / target["recipe"])
-    locked = verify_files("images/inputs.lock.yaml", "build input")
-    files = {str(p.relative_to(ROOT)) for p in context.rglob("*") if p.is_file() or p.is_symlink()}
-    if files != locked or not recipe.is_file():
-        raise ValueError("build context and recipe must match images/inputs.lock.yaml")
-    if target["parents"] or not local(target["test"]).is_file():
-        raise ValueError("smoke requires a standalone build and a checked-in test")
-    base = pinned(mapping(ROOT / "images/bases.lock.yaml")[target["buildArgs"]["BASE"]])
-    return ["podman", "build", "--platform", target["platform"], "--format", "oci",
-            "--build-arg", f"BASE={base}", "-f", str(recipe),
-            "-t", "localhost/physical-ai-smoke:dev", str(context)]
-
-
 def run(*command):
     return subprocess.run(command, check=True, capture_output=True, text=True).stdout
 
@@ -79,32 +62,47 @@ def render(args):
     for name, limit in [(args.name, 53), (args.namespace, 63)]:
         if len(name) > limit or not re.fullmatch(r"[a-z]([-a-z0-9]*[a-z0-9])?", name):
             raise ValueError(f"expected a DNS label starting with a letter (max {limit}): {name!r}")
-    release = Path(args.release) / "smoke.yaml"
-    site = Path(args.site) / "smoke.yaml"
+    chart_path = ROOT / "charts" / args.target
+    release = Path(args.release) / (args.target + ".yaml")
+    site = Path(args.site) / (args.target + ".yaml")
     values = mapping(release)
-    if set(values) != {"image"}:
-        raise ValueError(f"{release} must contain only the release image")
+    if args.target == "model-serving":
+        expected = builds.identity(pinned(values["image"]))
+        if (values != {"image": values["image"], "weightsSha256": expected["weights_sha256"]}
+                or json.loads((release.parent / "serving-identity.json").read_text()) != expected):
+            raise ValueError("serving release identity mismatch")
+        allowed = {"clientNamespace", "checkpointClaim", "tlsSecret", "nodeSelector", "tolerations"}
+    else:
+        if set(values) != {"image"}:
+            raise ValueError(f"{release} must contain only the release image")
+        allowed = {"viewer", "service", "resources"}
     image = pinned(values["image"])
-    if set(mapping(site)) - {"viewer", "service", "resources"}:
-        raise ValueError(f"invalid site {site}: only viewer, service and resources are allowed")
+    if set(mapping(site)) - allowed:
+        raise ValueError(f"invalid site {site}: allowed fields are {sorted(allowed)}")
 
-    dependencies = mapping(CHART / "Chart.yaml")["dependencies"]
+    dependencies = mapping(chart_path / "Chart.yaml")["dependencies"]
     library = mapping(ROOT / "charts/physical-ai-common/Chart.yaml")
     expected = [{"name": "physical-ai-common", "version": library["version"],
                  "repository": "file://../physical-ai-common"}]
-    if dependencies != expected or mapping(CHART / "Chart.lock")["dependencies"] != expected:
+    if dependencies != expected or mapping(chart_path / "Chart.lock")["dependencies"] != expected:
         raise ValueError("chart dependency must match local physical-ai-common and Chart.lock")
 
     # Package the local dependency without modifying the checkout or refreshing repositories.
     with TemporaryDirectory() as tmp:
         charts = Path(tmp) / "charts"
         shutil.copytree(ROOT / "charts", charts, ignore=shutil.ignore_patterns("charts"))
-        chart = str(charts / "smoke")
+        chart = str(charts / args.target)
         run("helm", "dependency", "build", chart, "--skip-refresh")
         flags = ["--namespace", args.namespace, "-f", str(release), "-f", str(site)]
         run("helm", "lint", "--strict", chart, *flags)
         result = run("helm", "template", args.name, chart, *flags)
 
+    if args.target == "model-serving":
+        runtimes = [doc["spec"]["containers"] for doc in yaml.safe_load_all(result)
+                    if doc and doc["kind"] == "ServingRuntime"]
+        if len(runtimes) != 1 or [c["image"] for c in runtimes[0]] != [image]:
+            raise ValueError("serving image mismatch")
+        return result
     pods = [doc["spec"]["template"]["spec"] for doc in yaml.safe_load_all(result)
             if doc and doc["kind"] == "Deployment"]
     if not pods or any(c["image"] != image for pod in pods
@@ -118,8 +116,13 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     assets = commands.add_parser("assets")
     assets.add_argument("action", choices=["verify"])
-    build = commands.add_parser("build", help="build the local smoke image with Podman")
-    build.add_argument("target", choices=["smoke"])
+    build = commands.add_parser("build", help="build a locked context with Podman or OpenShift")
+    build.add_argument("target", choices=["smoke", "phase2", *builds.TARGETS])
+    build.add_argument("--project", help="OpenShift binary build project and integrated registry")
+    build.add_argument("--registry", help="publish Podman images to registry/project")
+    build.add_argument("--output", type=Path, help="new directory for published release evidence")
+    weights = commands.add_parser("weights")
+    weights.add_argument("path", type=Path)
     build.add_argument("--dry-run", action="store_true")
     for name in ("doctor", "verify", "render"):
         sub = commands.add_parser(name)
@@ -127,19 +130,21 @@ def main():
         sub.add_argument("--release", default=os.getenv("DEMO_RELEASE", ROOT / "releases/reference"))
         if name == "doctor":
             sub.add_argument("--build", action="store_true", help="also check the Podman connection")
+        sub.add_argument("target", nargs="?", default="smoke", choices=["smoke", "model-serving"])
         if name == "render":
-            sub.add_argument("target", choices=["smoke"])
             sub.add_argument("--namespace", required=True)
             sub.add_argument("--name", required=True)
         else:
             sub.set_defaults(namespace="demo-check", name="preflight")
     args = parser.parse_args()
     if args.command == "build":
-        command = build_command()
-        if args.dry_run:
-            print(shlex.join(command))
-        else:
-            subprocess.run(command, check=True)
+        builds.build(args, mapping, local, verify_files, pinned)
+        return
+    if args.command == "weights":
+        manifest = json.loads((builds.APPS / "semantic-model-server/model-manifest.json").read_text())
+        if builds.sha(args.path) != manifest["weights_sha256"]:
+            raise ValueError("SAM3 checkpoint checksum mismatch")
+        print("Verified SAM3 checkpoint", manifest["weights_sha256"])
         return
     if args.command in ("assets", "doctor", "verify"):
         assets = verify_files("assets/manifest.yaml", "asset")
@@ -147,7 +152,9 @@ def main():
         if args.command == "assets":
             return
     if args.command == "doctor":
-        build_command()
+        verify_files("images/inputs.lock.yaml", "build input")
+        for ref in mapping(ROOT / "images/bases.lock.yaml").values():
+            pinned(ref)
         print("Helm", run("helm", "version", "--short").strip())
         if args.build:
             print("Podman architecture", run("podman", "info", "--format", "{{.Host.Arch}}").strip())
@@ -155,7 +162,7 @@ def main():
     if args.command == "render":
         print(rendered, end="")
     else:
-        print("Smoke release, site, dependencies and rendered images verified")
+        print(args.target, "release, site, dependencies and rendered images verified")
 
 
 if __name__ == "__main__":

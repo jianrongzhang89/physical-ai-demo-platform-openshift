@@ -13,13 +13,18 @@ jobs:
       - name: Install Python dependencies and Helm 3
         run: |
           python3.12 -m venv .venv
-          .venv/bin/pip install --only-binary=:all: --require-hashes -r requirements.txt
+          .venv/bin/pip install --only-binary=:all: --require-hashes -r requirements.txt -r tests/requirements.lock
           curl -fsSL https://get.helm.sh/helm-v3.17.3-linux-amd64.tar.gz -o "$RUNNER_TEMP/helm.tar.gz"
           echo "ee88b3c851ae6466a3de507f7be73fe94d54cbf2987cbaa3d1a3832ea331f2cd  $RUNNER_TEMP/helm.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/helm.tar.gz" -C .venv/bin --strip-components=1 linux-amd64/helm
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Check dependencies, inputs, portable defaults, renders and failure cases
         run: python -m unittest discover -s tests -v
+      - name: Test adapter and serving without model weights
+        run: |
+          export PYTHONPATH="$PWD/components/hotel/apps/semantic-perception:$PWD/components/hotel/apps/semantic-model-server"
+          python -m unittest discover -s components/hotel/apps/semantic-perception/tests
+          python -m unittest discover -s components/hotel/apps/semantic-model-server/tests
       - name: Build and test the Linux AMD64 image locally
         run: tests/smoke-image.sh
       - name: Confirm a clean checkout

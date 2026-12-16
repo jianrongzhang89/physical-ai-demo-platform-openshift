@@ -1,0 +1,60 @@
+ARG BASE
+FROM ${BASE}
+USER 0
+COPY locks/apt-sources.sh locks/ros-snapshot.asc /tmp/
+RUN sh /tmp/apt-sources.sh
+ARG RMF_SIMULATION_COMMIT=ec6add4a842a5051a070fafb146208e7f2aa9742
+ARG GZ_GUI_COMMIT=70d8219c15115581ebbe40823f0170755ec88bc9
+ENV DEBIAN_FRONTEND=noninteractive ROS_DISTRO=jazzy
+
+COPY locks/robotics.apt /tmp/robotics.apt
+RUN apt-get update && apt-get install -y --no-install-recommends $(cat /tmp/robotics.apt) \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY locks/gazebo.apt /tmp/gazebo.apt
+RUN curl -fsSL https://packages.osrfoundation.org/gazebo.gpg \
+      -o /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg \
+    && echo "15d0300460e0c9c0efb21fa9770c0bf228988a07d71c4fac985c2161954a25a4  /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg" | sha256sum -c - \
+    && echo "deb [arch=amd64 signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable noble main" \
+      > /etc/apt/sources.list.d/gazebo-stable.list \
+    && apt-get update && apt-get install -y --no-install-recommends $(cat /tmp/gazebo.apt) \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY locks/robotics.dpkg /opt/robotics.dpkg
+RUN dpkg-query -W | cmp - /opt/robotics.dpkg
+
+COPY patches/rmf_simulation_lift_session.patch /tmp/rmf_simulation_lift_session.patch
+COPY patches/rmf_simulation_lift_payload_velocity.patch /tmp/rmf_simulation_lift_payload_velocity.patch
+COPY patches/gz_gui_camera_tracking_recovery.patch /tmp/gz_gui_camera_tracking_recovery.patch
+RUN git clone https://github.com/open-rmf/rmf_simulation.git /tmp/rmf_simulation \
+    && git -C /tmp/rmf_simulation checkout "${RMF_SIMULATION_COMMIT}" \
+    && git -C /tmp/rmf_simulation apply /tmp/rmf_simulation_lift_session.patch \
+    && python3 -c 'from pathlib import Path; p=Path("/tmp/rmf_simulation/rmf_building_sim_gz_plugins/src/lift.cpp"); s=p.read_text(); old="if (target_velocity != 0.0)"; assert old in s; p.write_text(s.replace(old, "if (true)"))' \
+    && . /opt/ros/jazzy/setup.sh \
+    && colcon build --base-paths /tmp/rmf_simulation \
+         --build-base /tmp/rmf-sim-build --install-base /tmp/rmf-sim-install \
+         --packages-select rmf_building_sim_gz_plugins \
+         --cmake-args -DCMAKE_BUILD_TYPE=Release \
+    && rm -f /opt/ros/jazzy/lib/rmf_building_sim_gz_plugins/liblift.so \
+    && find /tmp/rmf-sim-install /tmp/rmf-sim-build -name liblift.so -type f -exec cp {} \
+         /opt/ros/jazzy/lib/rmf_building_sim_gz_plugins/liblift.so \; -quit \
+    && test -f /opt/ros/jazzy/lib/rmf_building_sim_gz_plugins/liblift.so \
+    && rm -rf /tmp/rmf_simulation /tmp/rmf-sim-build /tmp/rmf-sim-install \
+          /tmp/rmf-sim-log /tmp/rmf_simulation_lift_session.patch \
+          /tmp/rmf_simulation_lift_payload_velocity.patch
+
+RUN git clone https://github.com/gazebosim/gz-gui.git /tmp/gz-gui \
+    && git -C /tmp/gz-gui checkout "$GZ_GUI_COMMIT" \
+    && git -C /tmp/gz-gui apply /tmp/gz_gui_camera_tracking_recovery.patch \
+    && cmake -S /tmp/gz-gui -B /tmp/gz-gui-build \
+         -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+         -DCMAKE_INSTALL_PREFIX=/tmp/gz-gui-install \
+    && cmake --build /tmp/gz-gui-build --target CameraTracking --parallel 2 \
+    && rm -f /opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libCameraTracking.so \
+    && find /tmp/gz-gui-build -name libCameraTracking.so -type f -exec cp {} \
+         /opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libCameraTracking.so \; -quit \
+    && test -f /opt/ros/jazzy/opt/gz_gui_vendor/lib/gz-gui-8/plugins/libCameraTracking.so \
+    && rm -rf /tmp/gz-gui /tmp/gz-gui-build /tmp/gz-gui-install \
+         /tmp/gz_gui_camera_tracking_recovery.patch
+
+USER 1001

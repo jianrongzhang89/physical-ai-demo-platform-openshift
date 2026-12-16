@@ -1,0 +1,26 @@
+ARG BASE
+FROM ${BASE}
+ARG SAM3_COMMIT=0570b3a5be9c4e694f23d85232fb55f4a6f1f7fc
+ARG SAM3_ARCHIVE=0d60ef86badc931793e8044829b7915859fab2773586749b18e49053c0f18663
+ENV PIP_NO_CACHE_DIR=1
+COPY locks/sam3.txt /tmp/sam3.txt
+RUN python -m venv /opt/sam3-venv \
+    && sed -n '/^setuptools==/,/[^\\]$/p; /^wheel==/,/[^\\]$/p' /tmp/sam3.txt > /tmp/bootstrap.txt \
+    && /opt/sam3-venv/bin/pip install --require-hashes --no-deps -r /tmp/bootstrap.txt \
+    && /opt/sam3-venv/bin/pip install --require-hashes --no-deps --no-build-isolation \
+         --extra-index-url https://download.pytorch.org/whl/cu128 -r /tmp/sam3.txt
+RUN python -c 'import os, urllib.request; urllib.request.urlretrieve("https://codeload.github.com/facebookresearch/sam3/tar.gz/"+os.environ["SAM3_COMMIT"],"/tmp/sam3.tar.gz")' \
+    && echo "$SAM3_ARCHIVE  /tmp/sam3.tar.gz" | sha256sum -c - \
+    && /opt/sam3-venv/bin/pip install --no-deps --no-build-isolation /tmp/sam3.tar.gz \
+    && /opt/sam3-venv/bin/pip check \
+    && rm /tmp/sam3.tar.gz
+WORKDIR /app
+COPY apps/semantic-perception/sam3_backend.py apps/semantic-perception/inference_contract.py apps/semantic-perception/sam3_runtime_core.py /app/
+COPY apps/semantic-model-server/artifact.py apps/semantic-model-server/server.py apps/semantic-model-server/model-manifest.json /app/
+RUN /opt/sam3-venv/bin/python -c 'import hashlib,json,pathlib; files=("sam3_backend.py","inference_contract.py","sam3_runtime_core.py"); pathlib.Path("build-identity.json").write_text(json.dumps({"source_revision":"0570b3a5be9c4e694f23d85232fb55f4a6f1f7fc","shared_sha256":{f:hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest() for f in files}},sort_keys=True))' \
+    && /opt/sam3-venv/bin/python -c 'import server, artifact; assert not server.ModelService({}).ready()' \
+    && chmod -R a=rX /app
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app
+EXPOSE 8080 8443
+USER 1001
+ENTRYPOINT ["/opt/sam3-venv/bin/python", "/app/server.py"]

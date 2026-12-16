@@ -1,0 +1,6 @@
+dependencies:
+- name: physical-ai-common
+  repository: file://../physical-ai-common
+  version: 0.1.0
+digest: sha256:26c7531877c97a1123d5a5304a1286b79e29b9205edc4115c25beea7af0cf2e5
+generated: "2026-12-16T16:32:14.413204-05:00"

@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# A faster, independent check using the CPU adapter's ROS and Pillow installation.
+set -eo pipefail
+cd "$(dirname "$0")/.."
+./tools/demo assets verify
+./tools/demo build hotel-patrol --dry-run >/dev/null
+podman run --rm -i --user 0 --platform linux/amd64 --entrypoint /bin/bash \
+  -v "$PWD/components/hotel/scripts:/scripts:ro" -v "$PWD/components/hotel/locks:/locks:ro" \
+  localhost/physical-ai-sam3-adapter:dev -s <<'LINUX'
+set -eo pipefail
+cd /tmp
+if ! grep -qF "URIs: http://snapshots.ros.org/jazzy/2026-11-16/ubuntu" /etc/apt/sources.list.d/*.sources; then
+  sh /locks/apt-sources.sh
+fi
+apt-get update
+export DEBIAN_FRONTEND=noninteractive
+apt-get install -y --no-install-recommends $(grep -E '^python3-(fiona|pyproj|rtree|shapely|requests)=' /locks/robotics.apt)
+apt-get download "$(grep '^ros-jazzy-rmf-building-map-tools=' /locks/robotics.apt)"
+echo "2782be7c93417959d4347766fcd2f9f870a103a2d33579c4555d0339f2b0295b  $(echo ros-jazzy-rmf-building-map-tools_*.deb)" | sha256sum -c -
+dpkg-deb -x ros-jazzy-rmf-building-map-tools_*.deb /
+mkdir -p /input /opt/rmf_demos_ws
+cd /opt/rmf_demos_ws
+python3 - <<'PY'
+from urllib.request import urlretrieve
+base = "https://raw.githubusercontent.com/open-rmf/rmf_demos/3f7b9727ce39ba421ba5727eed9d8612f1c85f66/rmf_demos_maps/maps/hotel/"
+for filename in ["hotel.building.yaml", "hotel_L1.png", "hotel_L2.png", "hotel_L3.png"]:
+    urlretrieve(base + filename, "/input/" + filename)
+PY
+echo "c16bea84f1e2affdae1215c0d80fb788b61e407b36ccdb8534f392a79883ec7f  /input/hotel.building.yaml" | sha256sum -c -
+source /opt/ros/jazzy/setup.bash
+mkdir -p src/rmf_demos/rmf_demos_maps/maps/hotel install/share/rmf_demos_maps/maps/hotel /opt/ros2-demo
+cp /input/* src/rmf_demos/rmf_demos_maps/maps/hotel/
+src=$PWD/src/rmf_demos/rmf_demos_maps/maps/hotel
+dst=$PWD/install/share/rmf_demos_maps/maps/hotel
+building=$src/hotel.building.yaml
+tools=/opt/ros/jazzy/lib/rmf_building_map_tools
+"$tools"/building_map_generator gazebo "$building" "$dst"/hotel.world "$dst"/models
+"$tools"/building_map_generator nav "$building" "$dst"/nav_graphs
+"$tools"/building_crowdsim "$building" "$dst"/config_resource/ "$dst"/hotel.world
+cd /opt/ros2-demo
+python3 /scripts/prepare_hotel_baseline.py --building "$building" --world "$dst"/hotel.world --maps "$src" --nav-graph "$dst"/nav_graphs/0.yaml --output "$PWD"/hotel-assets --commit 3f7b9727ce39ba421ba5727eed9d8612f1c85f66 --phase8-semantic
+cp -R "$dst"/models hotel-assets/models
+python3 /scripts/patch_hotel_robot_physics.py hotel-assets/hotel.world
+python3 /scripts/patch_hotel_lift_wall_collisions.py hotel-assets/hotel.world
+STUB_MODEL_BASE=hotel-assets/models python3 /scripts/hotel-build/create_stubs.py
+python3 /scripts/restore_texture_timestamps.py hotel-assets /locks/runtime-asset-sha256.txt
+python3 /scripts/validate_hotel_baseline.py hotel-assets
+python3 /scripts/phase8_lift_maps.py --source "$PWD"/hotel-assets/maps --models "$PWD"/hotel-assets/models --output /tmp/phase8-maps
+sha256sum -c /locks/runtime-asset-sha256.txt
+LINUX

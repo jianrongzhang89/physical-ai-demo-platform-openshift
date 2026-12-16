@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Stage and qualify a new SAM3 release in prepared, distinct OpenShift projects."""
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+
+import yaml
+from builds import ROOT, execute
+
+
+def run(*cmd, **kwargs):
+    subprocess.run(cmd, check=True, **kwargs)
+
+
+def issue(folder, host, uri):
+    def openssl(*args):
+        run("openssl", *args, cwd=folder, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    openssl("req", "-x509", "-newkey", "rsa:3072", "-nodes", "-days", "30", "-subj",
+            "/CN=Demo CA", "-keyout", "ca.key", "-out", "ca.crt", "-addext",
+            "basicConstraints=critical,CA:TRUE", "-addext", "keyUsage=critical,keyCertSign,cRLSign")
+    for name, usage, san in [("server", "serverAuth", "DNS:" + host), ("client", "clientAuth", "URI:" + uri)]:
+        openssl("req", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=" + name,
+                "-keyout", name + ".key", "-out", name + ".csr")
+        (folder / "ext").write_text("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,"
+                                    f"keyEncipherment\nextendedKeyUsage={usage}\nsubjectAltName={san}\n")
+        openssl("x509", "-req", "-in", name + ".csr", "-CA", "ca.crt", "-CAkey", "ca.key",
+                "-CAcreateserial", "-days", "14", "-extfile", "ext", "-out", name + ".crt")
+
+
+def create(project, kind, name, spec):
+    obj = {"apiVersion": "v1", "kind": kind, "metadata": {"name": name}, "spec": spec}
+    run("oc", "-n", project, "create", "-f", "-", input=json.dumps(obj), text=True)
+
+
+def pod(project, name, image, account, volumes):
+    mounts = [{"name": k, "mountPath": "/" + k, "readOnly": k != "models"} for k in volumes]
+    spec = {"restartPolicy": "Never", "serviceAccountName": account,
+            "automountServiceAccountToken": False, "activeDeadlineSeconds": 1800,
+            "volumes": [{"name": k, **v} for k, v in volumes.items()],
+            "containers": [{"name": "adapter", "image": image, "command": ["sleep", "1800"],
+                            "volumeMounts": mounts, "securityContext": {"runAsNonRoot": True,
+                            "allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]},
+                            "seccompProfile": {"type": "RuntimeDefault"}}}]}
+    create(project, "Pod", name, spec)
+
+
+def check_id(project, pod_name, container, reference):
+    data = json.loads(execute(["oc", "-n", project, "get", "pod", pod_name, "-o", "json"]))
+    status = next(c for c in data["status"]["containerStatuses"] if c["name"] == container)
+    if status["imageID"].split("@")[-1] != reference.split("@")[-1]:
+        raise ValueError("running image digest mismatch for " + pod_name)
+    return status["imageID"]
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--namespace", required=True)
+    p.add_argument("--name", required=True)
+    p.add_argument("--site", required=True, type=Path)
+    p.add_argument("--release", required=True, type=Path)
+    p.add_argument("--weights", required=True, type=Path)
+    args = p.parse_args()
+    demo = str(ROOT / "tools/demo")
+    run(demo, "assets", "verify")
+    run(demo, "weights", args.weights)
+    rendered = execute([demo, "render", "model-serving", "--site", str(args.site),
+                        "--release", str(args.release), "--namespace", args.namespace, "--name", args.name])
+    objects = {o["kind"]: o for o in yaml.safe_load_all(rendered) if o}
+    site = yaml.safe_load((args.site / "model-serving.yaml").read_text())
+    client = site["clientNamespace"]
+    if client == args.namespace:
+        raise ValueError("provide distinct serving and adapter projects")
+    name = objects["InferenceService"]["metadata"]["name"]
+    host = objects["Service"]["metadata"]["name"] + "." + args.namespace + "." + "svc"
+    uri, = json.loads(objects["ConfigMap"]["data"]["clients.json"])
+    images = yaml.safe_load((args.release / "images.yaml").read_text())
+    adapter = images["sam3-adapter"]
+    server = objects["ServingRuntime"]["spec"]["containers"][0]["image"]
+    if images["sam3-server"] != server or not re.fullmatch(r"[a-z0-9./:_-]+@sha256:[a-f0-9]{64}", adapter):
+        raise ValueError("published server and adapter digests required")
+    report = args.release / "qualification.json"
+    if report.exists():
+        raise ValueError("qualification report already exists")
+    serving = ["oc", "-n", args.namespace]
+    clients = ["oc", "-n", client]
+    run(*serving, "create", "--dry-run=server", "-f", "-", input=rendered, text=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        issue(folder, host, uri)
+        run(*serving, "create", "secret", "generic", site["tlsSecret"], "--from-file=tls.crt=server.crt",
+            "--from-file=tls.key=server.key", "--from-file=client-ca.crt=ca.crt", cwd=folder)
+        run(*clients, "create", "sa", name)
+        run(*clients, "create", "secret", "generic", name + "-client", "--from-file=client.crt",
+            "--from-file=client.key", "--from-file=server-ca.crt=ca.crt", cwd=folder)
+    claim = site["checkpointClaim"]
+    create(args.namespace, "PersistentVolumeClaim", claim, {"accessModes": ["ReadWriteOnce"],
+           "resources": {"requests": {"storage": "8Gi"}}})
+    loader = name + "-import"
+    pod(args.namespace, loader, adapter, "default", {"models": {"persistentVolumeClaim": {"claimName": claim}}})
+    try:
+        run(*serving, "wait", "pod/" + loader, "--for=condition=Ready", "--timeout=10m")
+        check_id(args.namespace, loader, "adapter", adapter)
+        with args.weights.open("rb") as stream:
+            run(*serving, "exec", "-i", loader, "--", "sh", "-ec", "cat > /models/sam3.pt", stdin=stream)
+        observed = execute(serving + ["exec", loader, "--", "sha256sum", "/models/sam3.pt"]).split()[0]
+        identity = json.loads((args.release / "serving-identity.json").read_text())
+        if observed != identity["weights_sha256"]:
+            raise ValueError("uploaded checkpoint checksum mismatch")
+    finally:
+        run(*serving, "delete", "pod", loader, "--wait=true")
+    with tempfile.TemporaryDirectory() as tmp:
+        shutil.copytree(ROOT / "charts", Path(tmp) / "charts", ignore=shutil.ignore_patterns("charts"))
+        chart = Path(tmp) / "charts/model-serving"
+        run("helm", "dependency", "build", chart, "--skip-refresh")
+        run("helm", "install", args.name, chart, "-n", args.namespace,
+            "-f", args.release / "model-serving.yaml", "-f", args.site / "model-serving.yaml")
+    run(*serving, "wait", "isvc/" + name, "--for=condition=Ready", "--timeout=30m")
+    predictor, = json.loads(execute(serving + ["get", "pods", "-l",
+        "component=predictor,serving.kserve.io/inferenceservice=" + name, "-o", "json"]))["items"]
+    server_id = check_id(args.namespace, predictor["metadata"]["name"], "kserve-container", server)
+    test = name + "-qualify"
+    run(*clients, "create", "configmap", test, "--from-file=" + str(ROOT / "assets/frames"),
+        "--from-file=" + str(args.release / "serving-identity.json"),
+        "--from-file=" + str(ROOT / "tests/qualify_sam3.py"))
+    pod(client, test, adapter, name, {"client": {"secret": {"secretName": name + "-client"}},
+                                     "samples": {"configMap": {"name": test}}})
+    try:
+        run(*clients, "wait", "pod/" + test, "--for=condition=Ready", "--timeout=10m")
+        adapter_id = check_id(client, test, "adapter", adapter)
+        result = json.loads(execute(clients + ["exec", test, "--", "python3",
+                            "/samples/qualify_sam3.py", "https://" + host + ":8443"]))
+        result.update(server=server_id, adapter=adapter_id, weights=observed)
+        report.write_text(json.dumps(result, indent=2) + "\n")
+        print(report)
+    finally:
+        run(*clients, "delete", "pod", test)
+        run(*clients, "delete", "configmap", test)
+
+
+if __name__ == "__main__":
+    main()

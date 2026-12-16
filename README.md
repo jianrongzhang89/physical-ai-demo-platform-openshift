@@ -5,6 +5,11 @@ Phase 1 provides the shared chart library, an HTTP smoke chart, a local image bu
 and offline checks for the three scenario contracts. No running cluster, model weights
 or research checkout are needed for these checks.
 
+[Phase 2 build and serving guide](docs/phase-2.md) covers the four hotel
+and SAM3 image recipes, their input locks, registry publication and the
+private model-serving chart. See the [local build record](docs/phase-2-results.md)
+for verified results and remaining cluster checks.
+
 | Scenario | Check available now | Live workload still to migrate |
 | --- | --- | --- |
 | Hotel patrol | Floor round trip, lift, motion, semantic plans and return evidence | Open-RMF multi-floor mission with Nav2 and SAM3 |
@@ -57,7 +62,7 @@ The smoke chart accepts integer cores or millicores and memory in Mi or Gi.
 The viewer defaults to off. Enabling it adds an edge TLS Route and admits
 OpenShift ingress traffic on the HTTP port. The page has no authentication.
 By default the NetworkPolicy allows HTTP only from matching pods in the project.
-No commands install resources or change the active cluster context.
+The smoke render commands run locally.
 
 The [release](releases/reference/smoke.yaml) pins the Linux AMD64 BusyBox manifest.
 The chart supplies the HTTP command and a run-specific page through a ConfigMap.
@@ -94,8 +99,7 @@ Helm builds the pinned dependency in a temporary directory for every render.
 When changing the library version, update the consumer dependency, run
 `helm dependency update charts/smoke --skip-refresh` and commit Chart.lock.
 
-Phase 2 starts the robotics base, hotel patrol runtime, SAM3 adapter and server
-builds and model-serving chart. The hotel-patrol, hotel-mat, warehouse-deck and
-warehouse-learning releases follow in later phases. Keep historical image
-identities separate from deployable releases. Each new build needs a source
-recipe, pinned inputs and a functional test.
+The hotel-patrol, hotel-mat, warehouse-deck and warehouse-learning application
+charts follow in later phases. Keep historical image identities separate from
+deployable releases. Each new target needs a source recipe, pinned inputs and
+a functional test.

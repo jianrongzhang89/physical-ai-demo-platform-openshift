@@ -140,7 +140,7 @@ class Platform(unittest.TestCase):
         for folder in ["assets", "charts", "components", "images", "pipelines",
                        "releases", "scenarios", "sites", "tools"]:
             for path in (ROOT / folder).rglob("*"):
-                if path.is_file() and path.suffix not in {".pyc", ".tgz"} and "local" not in path.parts:
+                if path.is_file() and path.suffix not in {".pyc", ".tgz", ".jpg"} and "local" not in path.parts:
                     self.assertFalse(path.is_symlink(), path)
                     self.assertIsNone(forbidden.search(path.read_text()), path)
 

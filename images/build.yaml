@@ -3,8 +3,36 @@ targets:
   smoke:
     platform: linux/amd64
     context: images/smoke
-    recipe: Containerfile
+    recipe: images/smoke/Containerfile
     parents: []
     buildArgs:
       BASE: busybox
     test: tests/smoke-image.sh
+  robotics-base:
+    platform: linux/amd64
+    context: components/hotel
+    recipe: images/robotics-base/Containerfile
+    parents: []
+    buildArgs: {BASE: ros}
+    test: tests/check-image.sh
+  hotel-patrol:
+    platform: linux/amd64
+    context: components/hotel
+    recipe: images/hotel-patrol/Containerfile
+    parents: [robotics-base]
+    buildArgs: {BASE: robotics-base}
+    test: tests/check-image.sh
+  sam3-adapter:
+    platform: linux/amd64
+    context: components/hotel
+    recipe: images/sam3-adapter/Containerfile
+    parents: []
+    buildArgs: {BASE: ros-cpu}
+    test: tests/check-image.sh
+  sam3-server:
+    platform: linux/amd64
+    context: components/hotel
+    recipe: images/sam3-server/Containerfile
+    parents: []
+    buildArgs: {BASE: python}
+    test: tests/check-image.sh
