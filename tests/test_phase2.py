@@ -64,6 +64,74 @@ class PhaseTwo(unittest.TestCase):
         self.assertEqual(set(json.loads((output / "provenance.json").read_text())["tests"]), set(built))
         self.demo("verify", "model-serving", "--release", output)
 
+    def test_combined_build_preserves_internal_release(self):
+        from argparse import Namespace
+        from unittest.mock import patch
+        cli = runpy.run_path(str(ROOT / "tools/demo"))
+        args = Namespace(target="sam3-server", project="test-build", registry="registry.example.org/team",
+                         dry_run=False, output=self.tmp / "mirrored")
+        digest = "@sha256:" + "a" * 64
+        source = "internal.example.org/test-build/physical-ai-sam3-server" + digest
+        external = args.registry + "/physical-ai-sam3-server" + digest
+        internal = args.output / "integrated"
+        with patch.object(builds, "openshift", return_value=source), patch.object(
+                builds, "cluster_check", return_value='BOM={"components":[]}'), patch.object(
+                builds, "mirror_openshift", return_value=external) as mirror:
+            builds.build(args, cli["mapping"], cli["local"], cli["verify_files"], cli["pinned"])
+        self.assertEqual(mirror.call_args.args[:2], (source, args.registry))
+        for directory, ref in [(internal, source), (args.output, external)]:
+            self.assertEqual(yaml.safe_load((directory / "model-serving.yaml").read_text())["image"], ref)
+            self.assertEqual(json.loads((directory / "provenance.json").read_text())["images"],
+                             {"sam3-server": ref})
+        self.assertEqual((internal / "serving-identity.json").read_bytes(),
+                         (args.output / "serving-identity.json").read_bytes())
+
+    def test_image_check_waits_for_completion_before_logs(self):
+        from unittest.mock import patch
+        image = "registry.example.org/team/check@sha256:" + "2" * 64
+        for phase, actual, error in [("Succeeded", image, None),
+                                     ("Succeeded", image[:-1] + "3", "image differs"),
+                                     ("Failed", image, "check failed")]:
+            responses = ["created", json.dumps({"status": {"phase": "Pending"}}),
+                         json.dumps({"status": {"phase": phase, "containerStatuses": [{"imageID": actual}]}}),
+                         "BOM={}"]
+            with self.subTest(phase=phase, actual=actual), patch.object(
+                    builds, "execute", side_effect=responses) as execute, patch.object(
+                    builds.time, "sleep"), patch.object(builds.subprocess, "run") as cleanup:
+                args = ("test-build", "sam3-adapter", image, "test", "true")
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        builds.cluster_check(*args)
+                else:
+                    self.assertEqual(builds.cluster_check(*args), "BOM={}")
+                self.assertEqual([c.args[0][3] for c in execute.call_args_list],
+                                 ["create", "get", "get", "logs"])
+                self.assertEqual(cleanup.call_args.args[0][-3:], ["delete", "pod", "check-sam3-adapter-test"])
+
+    def test_mirror_reads_back_tag_and_digest(self):
+        from hashlib import sha256
+        from unittest.mock import patch
+        manifest = b'{"schemaVersion":2}'
+        suffix = "@sha256:" + sha256(manifest).hexdigest()
+        source = "internal.example.org/dev/physical-ai-sam3-adapter" + suffix
+        dest = "registry.example.org/team/physical-ai-sam3-adapter"
+        with patch.object(builds, "execute", side_effect=["route.example.org", ""]), \
+                patch.object(builds.subprocess, "run") as copy, \
+                patch.object(builds.subprocess, "check_output", return_value=manifest) as read:
+            actual = builds.mirror_openshift(source, "registry.example.org/team", "build123")
+            self.assertEqual(actual, dest + suffix)
+            args = copy.call_args.args[0]
+            self.assertIn("--preserve-digests", args)
+            self.assertEqual(args[-2], "docker://route.example.org/dev/physical-ai-sam3-adapter" + suffix)
+            self.assertEqual(args[-1], "docker://" + dest + ":build123")
+            self.assertEqual([c.args[0][-1] for c in read.call_args_list],
+                             [args[-1], "docker://" + actual])
+        with patch.object(builds, "execute", side_effect=["route.example.org", ""]), \
+                patch.object(builds.subprocess, "run"), \
+                patch.object(builds.subprocess, "check_output", return_value=b"different"):
+            with self.assertRaisesRegex(ValueError, "manifest mismatch"):
+                builds.mirror_openshift(source, "registry.example.org/team", "build123")
+
     def test_checkpoint(self):
         fake = self.tmp / "sam3.pt"
         fake.write_bytes(b"wrong checkpoint")

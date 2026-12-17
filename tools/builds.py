@@ -7,6 +7,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import time
 import uuid
 import yaml
 
@@ -86,6 +87,25 @@ def openshift(name, context, base, project, tag):
     return repo + "@" + digest
 
 
+def mirror_openshift(source, registry, tag):
+    """Copy a verified OpenShift digest through the registry route using local logins."""
+    _, path = source.split("/", 1)
+    name, digest = path.rsplit("/", 1)[1].split("@")
+    destination = registry + "/" + name
+    host = execute(["oc", "registry", "info", "--public"])
+    with tempfile.TemporaryDirectory() as tmp:
+        auth = str(Path(tmp) / "registry.json")
+        execute(["oc", "registry", "login", "--registry=" + host, "--to=" + auth])
+        subprocess.run(["skopeo", "copy", "--src-authfile", auth, "--retry-times", "2",
+                        "--preserve-digests", "docker://" + host + "/" + path,
+                        "docker://" + destination + ":" + tag], check=True)
+    for suffix in [":" + tag, "@" + digest]:
+        raw = subprocess.check_output(["skopeo", "inspect", "--raw", "docker://" + destination + suffix])
+        if "sha256:" + hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError("registry manifest mismatch for " + destination + suffix)
+    return destination + "@" + digest
+
+
 def cluster_check(project, name, image, tag, script):
     oc = ["oc", "-n", project]
     pod = "check-" + name + "-" + tag
@@ -100,9 +120,19 @@ def cluster_check(project, name, image, tag, script):
                                                          "seccompProfile": {"type": "RuntimeDefault"}}}]}}
     execute(oc + ["create", "-f", "-"], input=json.dumps(spec))
     try:
-        logs = execute(oc + ["logs", "-f", pod, "--pod-running-timeout=15m"])
-        execute(oc + ["wait", "--for=jsonpath={.status.phase}=Succeeded", "pod/" + pod, "--timeout=1m"])
-        image_id = execute(oc + ["get", "pod", pod, "-o", "jsonpath={.status.containerStatuses[0].imageID}"])
+        # Short-lived checks can finish before Ready is observed. Wait for termination.
+        deadline = time.monotonic() + 960
+        while True:
+            state = json.loads(execute(oc + ["get", "pod", pod, "-o", "json"]))["status"]
+            if state["phase"] in ("Succeeded", "Failed"):
+                break
+            if time.monotonic() > deadline:
+                raise ValueError(f"timed out waiting for {pod}")
+            time.sleep(5)
+        logs = execute(oc + ["logs", pod])
+        if state["phase"] != "Succeeded":
+            raise ValueError(f"{name} check failed: {logs[-1000:]}")
+        image_id = state["containerStatuses"][0]["imageID"]
         if image_id.split("@")[-1] != image.split("@")[-1]:
             raise ValueError("running image differs from published image")
         return logs
@@ -134,8 +164,6 @@ def build(args, mapping, local, verify_files, pinned):
     locked = verify_files("images/inputs.lock.yaml", "build input")
     if plan["version"] != 1 or set(plan["targets"]) != {"smoke", *TARGETS}:
         raise ValueError("unexpected version or targets in images/build.yaml")
-    if args.project and args.registry:
-        raise ValueError("use either an integrated registry project or a Podman destination")
     if bool(args.project or args.registry) != bool(args.output):
         raise ValueError("publication needs --output and either --registry or --project")
     if args.registry and not re.fullmatch(r"[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+", args.registry):
@@ -177,6 +205,8 @@ def build(args, mapping, local, verify_files, pinned):
         if args.dry_run:
             print("OpenShift binary build " + args.project + " " + name + " BASE=" + base
                   if args.project else shlex.join(command + ["-f", str(recipe), str(context)]))
+            if args.registry:
+                print("Publish", args.registry + "/physical-ai-" + name)
             images[name] = dest
             continue
         with tempfile.TemporaryDirectory() as tmp:
@@ -211,4 +241,11 @@ def build(args, mapping, local, verify_files, pinned):
                     raise ValueError("remote digest mismatch for " + name)
                 images[name] = ref
     if args.output and not args.dry_run:
-        save_evidence(args.output, images, checks, args.project)
+        if args.project and args.registry:
+            # Keep a usable internal release even if the external copy is interrupted.
+            save_evidence(args.output / "integrated", images, checks, args.project)
+            mirrored = {name: pinned(mirror_openshift(ref, args.registry, tag))
+                        for name, ref in images.items()}
+            save_evidence(args.output, mirrored, checks, args.project)
+        else:
+            save_evidence(args.output, images, checks, args.project)

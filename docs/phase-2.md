@@ -56,6 +56,25 @@ BuildConfigs, Builds and the versioned output tags remain available for review.
 ./tools/demo build phase2 --project "$BUILD_PROJECT" --output "$DEMO_RELEASE"
 ~~~
 
+To build in OpenShift and publish to an external registry in the same command,
+use both options. Sign in to the destination locally with Skopeo. The integrated
+registry needs a reachable public route with a trusted certificate. Parent
+images stay in the integrated registry while the build graph runs.
+
+~~~sh
+./tools/demo build phase2 --project "$BUILD_PROJECT" --registry "$DEMO_REGISTRY" --output "$DEMO_RELEASE"
+~~~
+
+The CLI copies each verified manifest through the route with digest preservation
+and checks both the destination tag and digest. The local OpenShift registry
+login is temporary. The destination login stays on the workstation.
+The combined workflow writes a complete internal release to
+`$DEMO_RELEASE/integrated` before copying. The external release is written to
+`$DEMO_RELEASE` after all copies pass. For a private destination, either
+configure pull access for both consuming projects or pass the internal
+release directory to `tools/serve` on the build cluster. Both releases pin
+the same digests.
+
 The release directory holds images.yaml, the model-serving and hotel-patrol
 values, the expected serving identity, input and asset locks, provenance and
 per-image CycloneDX inventories of installed system and Python packages.

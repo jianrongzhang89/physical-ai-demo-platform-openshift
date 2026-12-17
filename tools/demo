@@ -119,7 +119,7 @@ def main():
     build = commands.add_parser("build", help="build a locked context with Podman or OpenShift")
     build.add_argument("target", choices=["smoke", "phase2", *builds.TARGETS])
     build.add_argument("--project", help="OpenShift binary build project and integrated registry")
-    build.add_argument("--registry", help="publish Podman images to registry/project")
+    build.add_argument("--registry", help="publish verified Podman or OpenShift images to registry/project")
     build.add_argument("--output", type=Path, help="new directory for published release evidence")
     weights = commands.add_parser("weights")
     weights.add_argument("path", type=Path)
