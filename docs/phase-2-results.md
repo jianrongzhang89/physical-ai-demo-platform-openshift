@@ -1,6 +1,30 @@
-# Phase 2 local build record
+# Phase 2 build and qualification record
 
-**16 December 2026 · Local builds passed · Live OpenShift qualification pending**
+## OpenShift builds, 17 December 2026 UTC
+
+Four native Linux AMD64 binary builds passed with the build cache disabled.
+The image inputs came from commit `7cdf1d5`. The hotel build used the
+verified robotics base by digest. Each build digest matched the ImageStreamTag
+and the image ID of the non-root Pod used for its startup checks.
+
+| Target | OpenShift manifest digest | Quay readback |
+| --- | --- | --- |
+| hotel-patrol | sha256:73d686fb73c47e61ad519ba2915624c47d2bde12f596bbe881128acfff82116f | Verified |
+| robotics-base | sha256:19acecb25b766d966144347bd79e98eb38cc5b49dbee9159018cf5f494aa732e | Verified |
+| sam3-adapter | sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2 | Verified |
+| sam3-server | sha256:522168fdf3389cc15850c97997523cfbbc67e6a9598e5c742d06c2435de43460 | Pending |
+
+The package inventory matched the finalized robotics lock. All 33 costmap
+tests passed. The hotel check verified assets and compared the prepared
+world against its expected SHA-256. The server imported the CUDA 12.8
+runtime and SAM3 without model weights baked into the image.
+
+The ignored `out/live/release/integrated` directory contains the four
+references, deployment values, checks, inventories and model identity.
+The sibling `builds.json` records the build names and completion times.
+Quay verification compares the manifest bytes fetched by tag and by digest.
+
+## Local builds, 16 December 2026
 
 These are Podman manifest digests for Linux AMD64 images built on an ARM64
 Mac using emulation. Local digests are comparison evidence. Use only registry
@@ -30,8 +54,8 @@ to generate that release and qualify it.
 The initial robotics build used live signed repositories to record the package
 versions. Subsequent checks resolved the 1,244 initial APT changes from dated
 archives. The OSRF step added 135 packages. The final recipe pins those
-versions and checks the complete inventory. A second full build from the
-finalized robotics locks remains outstanding. The adapter was rebuilt from
+versions and checks the complete inventory. The subsequent OpenShift build
+verified the finalized robotics locks. The adapter was rebuilt from
 the signed snapshots. These results establish functional checks on one host,
 without a claim of identical digests across independent builds.
 
@@ -45,11 +69,15 @@ local image IDs, expected SAM3 identity, values, four CycloneDX inventories,
 input locks and test summaries. Its localhost references cannot be pulled
 by a fresh cluster. New builds will have their own evidence directories.
 
-## Remaining acceptance checks
+## Serving and remaining checks
 
-Run the OpenShift binary builds, publish to a designated registry and compare
-the digests against running Pod image IDs. Provision the PVC and mutual TLS
-in a fresh project. Qualify both frames with the GPU-backed SAM3 checkpoint,
-including the negative identity check. An independent developer must still
-confirm checkpoint access. The offline tests do not establish navigation
-performance or GPU inference quality.
+The fresh serving project accepted the chart in a server-side dry run.
+The importer pulled the adapter by digest. A connection interruption
+left an incomplete checkpoint on the PVC. The checksum gate prevented
+installation. The server image copy to Quay was interrupted as well.
+
+Finish the server copy, verify the entire checkpoint on the PVC, install
+the chart with mutual TLS and run the GPU probe against both labeled frames
+and a deliberately mismatched identity. An independent developer still
+needs to confirm gated checkpoint access. These image tests do not establish
+GPU inference quality or navigation performance.
