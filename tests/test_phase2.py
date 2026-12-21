@@ -157,6 +157,12 @@ class PhaseTwo(unittest.TestCase):
         policy = objects["NetworkPolicy"]["spec"]
         self.assertEqual(policy["egress"], [])
         self.assertIn("tour-project", str(policy["ingress"]))
+        listener = int(next(e["value"] for e in spec["containers"][0]["env"] if e["name"] == "DATA_PORT"))
+        service_port, = objects["Service"]["spec"]["ports"]
+        self.assertEqual(service_port["port"], 8443)
+        self.assertNotIn(listener, {8080, 8443, 8643})  # health and platform proxy listeners
+        self.assertEqual(service_port["targetPort"], listener)
+        self.assertEqual(policy["ingress"][0]["ports"], [{"protocol": "TCP", "port": listener}])
         self.assertEqual(policy["podSelector"]["matchLabels"], objects["Service"]["spec"]["selector"])
         self.assertIn("spiffe://tour-project/sa/demo-model-serving", objects["ConfigMap"]["data"]["clients.json"])
         self.assertNotIn("Route", objects)
@@ -166,6 +172,30 @@ class PhaseTwo(unittest.TestCase):
         identity["weights_sha256"] = "0" * 64
         path.write_text(json.dumps(identity))
         self.demo("verify", "model-serving", *flags, error="serving release identity mismatch")
+
+    def test_existing_checkpoint_fails_closed_before_install(self):
+        from unittest.mock import Mock, patch
+        self.release()
+        site = self.tmp / "site"
+        site.mkdir()
+        (site / "model-serving.yaml").write_text(
+            "checkpointClaim: local-weights\ntlsSecret: site-tls\nclientNamespace: tour-project\n")
+        flags = ["--name", "demo", "--namespace", "inference", "--release", str(self.tmp), "--site", str(site)]
+        rendered = self.demo("render", "model-serving", *flags)
+        main = runpy.run_path(str(ROOT / "tools/serve"))["main"]
+        run = Mock()
+        with patch.object(sys, "argv", ["serve", *flags, "--use-existing-checkpoint"]), patch.dict(
+                main.__globals__, run=run, execute=Mock(side_effect=[rendered, "bad  /models/sam3.pt"]),
+                check_id=Mock(), issue=Mock(side_effect=AssertionError("unexpected TLS provisioning"))):
+            with self.assertRaisesRegex(ValueError, "checkpoint checksum mismatch"):
+                main()
+        writes = [json.loads(call.kwargs["input"]) for call in run.call_args_list
+                  if call.args[3:6] == ("create", "-f", "-")]
+        self.assertEqual([obj["kind"] for obj in writes], ["Pod"])
+        spec = writes[0]["spec"]
+        self.assertEqual(spec["volumes"][0]["persistentVolumeClaim"], {"claimName": "local-weights", "readOnly": True})
+        self.assertTrue(spec["containers"][0]["volumeMounts"][0]["readOnly"])
+        self.assertEqual(run.call_args.args[3:6], ("delete", "pod", "demo-model-serving-verify"))
 
     def test_hotel_inputs(self):
         hotel = (ROOT / "images/hotel-patrol/Containerfile").read_text()

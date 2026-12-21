@@ -1,0 +1,192 @@
+{
+  "a10g": {
+    "server_gpu": "NVIDIA A10G, 580.95.05, 23028 MiB",
+    "server_resources": {
+      "limits": {
+        "cpu": "6",
+        "memory": "24Gi",
+        "nvidia.com/gpu": "1"
+      },
+      "requests": {
+        "cpu": "3",
+        "memory": "12Gi",
+        "nvidia.com/gpu": "1"
+      }
+    },
+    "server_image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-server@sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073",
+    "server_uid": "54f3c90e-8838-41c7-b94f-497b8fd20c7c",
+    "server_node": "ip-10-0-60-135.ec2.internal",
+    "client_node": "ip-10-0-15-146.ec2.internal",
+    "client_resources": {
+      "limits": {
+        "cpu": "2",
+        "memory": "2Gi"
+      },
+      "requests": {
+        "cpu": "1",
+        "memory": "1Gi"
+      }
+    },
+    "client_image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2",
+    "qualification": {
+      "initial": 1406,
+      "tile-negative": 0,
+      "identity_mismatch_rejected": true
+    },
+    "samples": [
+      {
+        "image_sha256": "decc098db4d1542b6e7dc86bf6c5c85ce5fdc4bbe8ad2a4a8ad7f0f715c2e8e2",
+        "serving_image_digest": "sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073",
+        "client_roundtrip_ms": [
+          256.53355,
+          254.99071,
+          262.333112,
+          256.107461,
+          253.568311,
+          256.798763,
+          256.47692,
+          253.731449,
+          254.968551,
+          253.9839
+        ],
+        "client_mean_ms": 255.9492727,
+        "server_counts": {
+          "admission": 10.0,
+          "queue": 10.0,
+          "backend": 10.0,
+          "worker": 10.0
+        },
+        "server_mean_ms": {
+          "admission": 6.966118514537811,
+          "queue": 0.0,
+          "backend": 233.7225243449211,
+          "worker": 234.77681577205658
+        }
+      },
+      {
+        "image_sha256": "decc098db4d1542b6e7dc86bf6c5c85ce5fdc4bbe8ad2a4a8ad7f0f715c2e8e2",
+        "serving_image_digest": "sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073",
+        "client_roundtrip_ms": [
+          298.983639,
+          252.40885,
+          254.576309,
+          256.843995,
+          255.278493,
+          259.703541,
+          260.730857,
+          257.613663,
+          262.732855,
+          255.98275
+        ],
+        "client_mean_ms": 261.4854952,
+        "server_counts": {
+          "admission": 10.0,
+          "queue": 10.0,
+          "backend": 10.0,
+          "worker": 10.0
+        },
+        "server_mean_ms": {
+          "admission": 11.243445426225662,
+          "queue": 0.0,
+          "backend": 233.73298831284046,
+          "worker": 234.80993285775185
+        }
+      }
+    ]
+  },
+  "l40s": {
+    "server_gpu": "NVIDIA L40S, 580.95.05, 46068 MiB",
+    "server_resources": {
+      "limits": {
+        "cpu": "6",
+        "memory": "24Gi",
+        "nvidia.com/gpu": "1"
+      },
+      "requests": {
+        "cpu": "3",
+        "memory": "12Gi",
+        "nvidia.com/gpu": "1"
+      }
+    },
+    "server_image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-server@sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073",
+    "server_uid": "8305c86d-c296-4719-8a36-517ce7277956",
+    "server_node": "ip-10-0-45-180.ec2.internal",
+    "client_node": "ip-10-0-15-146.ec2.internal",
+    "client_resources": {
+      "limits": {
+        "cpu": "2",
+        "memory": "2Gi"
+      },
+      "requests": {
+        "cpu": "1",
+        "memory": "1Gi"
+      }
+    },
+    "client_image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2",
+    "qualification": {
+      "initial": 1406,
+      "tile-negative": 0,
+      "identity_mismatch_rejected": true
+    },
+    "samples": [
+      {
+        "image_sha256": "decc098db4d1542b6e7dc86bf6c5c85ce5fdc4bbe8ad2a4a8ad7f0f715c2e8e2",
+        "serving_image_digest": "sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073",
+        "client_roundtrip_ms": [
+          125.533084,
+          118.509597,
+          120.830893,
+          125.708694,
+          122.092026,
+          121.42132,
+          121.622517,
+          124.306923,
+          119.644388,
+          120.339342
+        ],
+        "client_mean_ms": 122.0008784,
+        "server_counts": {
+          "admission": 10.0,
+          "queue": 10.0,
+          "backend": 10.0,
+          "worker": 10.0
+        },
+        "server_mean_ms": {
+          "admission": 5.6642969022504985,
+          "queue": 0.0,
+          "backend": 100.44141463004053,
+          "worker": 101.32812841329724
+        }
+      },
+      {
+        "image_sha256": "decc098db4d1542b6e7dc86bf6c5c85ce5fdc4bbe8ad2a4a8ad7f0f715c2e8e2",
+        "serving_image_digest": "sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073",
+        "client_roundtrip_ms": [
+          124.317416,
+          120.82984,
+          125.205448,
+          118.117098,
+          119.796237,
+          119.342627,
+          119.620861,
+          118.9729,
+          117.770498,
+          119.831872
+        ],
+        "client_mean_ms": 120.3804797,
+        "server_counts": {
+          "admission": 10.0,
+          "queue": 10.0,
+          "backend": 10.0,
+          "worker": 10.0
+        },
+        "server_mean_ms": {
+          "admission": 5.574431805871427,
+          "queue": 0.0,
+          "backend": 100.5090057849884,
+          "worker": 101.399160688743
+        }
+      }
+    ]
+  }
+}

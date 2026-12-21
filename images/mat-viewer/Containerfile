@@ -1,0 +1,6 @@
+ARG BASE
+FROM ${BASE}
+COPY viewer /opt/mat/viewer
+USER 1001
+ENTRYPOINT ["/bin/bash", "/opt/mat/viewer/viewer.sh"]
+CMD []

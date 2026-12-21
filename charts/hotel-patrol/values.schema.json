@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#", "type": "object", "additionalProperties": false,
+  "required": ["image", "adapterImage", "identityJSON", "serving", "service", "resources"],
+  "definitions": {
+    "image": {"type":"string","pattern":"^[a-z0-9./:_-]+@sha256:[a-f0-9]{64}$"},
+    "name": {"type":"string","maxLength":63,"pattern":"^[a-z]([-a-z0-9]*[a-z0-9])?$"}
+  },
+  "properties": {
+    "physical-ai-common":{"type":"object"}, "image":{"$ref":"#/definitions/image"}, "adapterImage":{"$ref":"#/definitions/image"},
+    "identityJSON":{"type":"string","minLength":2},
+    "service":{"type":"object","properties":{"port":{"const":6080}},"additionalProperties":false},
+    "resources":{"type":"object","required":["requests","limits"]},
+    "renderThreads":{"type":"integer","minimum":1,"maximum":32},
+    "nodeSelector":{"type":"object","additionalProperties":{"type":"string"}}, "tolerations":{"type":"array","items":{"type":"object"}},
+    "serving":{"type":"object","additionalProperties":false,"required":["namespace","service","clientSecret"],"properties":{"namespace":{"$ref":"#/definitions/name"},"service":{"$ref":"#/definitions/name"},"clientSecret":{"$ref":"#/definitions/name"}}}
+  }
+}

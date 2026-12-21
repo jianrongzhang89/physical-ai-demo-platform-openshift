@@ -1,0 +1,3 @@
+bridgeImage: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe
+probeImage: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2
+routerImage: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-router@sha256:c584780719469837498917e1342125049d7bb7ac05ab89d2fc4efd6831c26f5b

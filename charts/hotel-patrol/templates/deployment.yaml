@@ -1,0 +1,108 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  {{- include "physical-ai.metadata" . | nindent 2 }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "physical-ai.selector" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+      labels:
+        {{- include "physical-ai.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "physical-ai.name" . }}
+      automountServiceAccountToken: false
+      nodeSelector: {{ .Values.nodeSelector | toJson }}
+      tolerations: {{ .Values.tolerations | toJson }}
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: hotel-nav2-rmf
+          image: {{ .Values.image | quote }}
+          command: ["/entrypoint-hotel-nav2-rmf.sh"]
+          securityContext: &restricted {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          env:
+            - &domain {name: ROS_DOMAIN_ID, value: "42"}
+            - &rmw {name: RMW_IMPLEMENTATION, value: rmw_cyclonedds_cpp}
+            - &dds {name: CYCLONEDDS_URI, value: "file:///phase8-config/cyclonedds.xml"}
+            - {name: GZ_PARTITION, value: {{ include "physical-ai.name" . | quote }}}
+            - {name: GZ_IP, value: "127.0.0.1"}
+            - {name: ROS_HOME, value: /tmp/ros-home/.ros}
+            - {name: ROS_LOG_DIR, value: /tmp/ros-home/.ros/log}
+            - {name: PHASE8_MULTILEVEL_SEMANTIC, value: "1"}
+            - {name: INITIAL_X, value: "15.402"}
+            - {name: INITIAL_Y, value: "-31.594"}
+            - {name: INITIAL_YAW, value: "1.755291"}
+            {{- with .Values.renderThreads }}
+            - {name: LP_NUM_THREADS, value: {{ . | quote }}}
+            {{- end }}
+            - {name: NAV2_PARAMS, value: /opt/ros2-demo/config/nav2/hotel_nav2_params_phase8_multilevel.yaml}
+          ports: [{name: http, containerPort: 6080}]
+          volumeMounts:
+            - &config {name: config, mountPath: /phase8-config, readOnly: true}
+            - {name: config, mountPath: /opt/ros2-demo/rmf/fleet_config.yaml, subPath: fleet_config.yaml, readOnly: true}
+            - {name: status, mountPath: /phase8-status, readOnly: true}
+          {{- include "physical-ai.resources" . | nindent 10 }}
+          readinessProbe:
+            exec:
+              command: ["/bin/bash", "-c", "source /opt/ros/jazzy/setup.bash && ros2 service list | grep -qx /robot_1/map_server/load_map && ros2 action list | grep -qx /robot_1/navigate_to_pose"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 8
+        - name: sam3-serving-client
+          image: {{ .Values.adapterImage | quote }}
+          securityContext: *restricted
+          command: ["/bin/bash", "-c"]
+          args:
+            - >-
+              source /opt/ros/jazzy/setup.bash && exec python3 /phase8-config/policy.py
+              --ros-args -p backend:=http -p robot_id:=robot_1 -p stream_id:=camera/color
+              -p input_prefix:=/robot_1/camera -p output_prefix:=/robot_1/semantic
+          env:
+            - *domain
+            - *rmw
+            - *dds
+            - {name: SEMANTIC_BACKEND, value: http}
+            - {name: SEMANTIC_ENDPOINT, value: {{ printf "https://%s.%s.%s:8443" .Values.serving.service .Values.serving.namespace "svc" | quote }}}
+            - {name: SEMANTIC_TLS_CA, value: /tls/server-ca.crt}
+            - {name: SEMANTIC_TLS_CERT, value: /tls/client.crt}
+            - {name: SEMANTIC_TLS_KEY, value: /tls/client.key}
+            - {name: SEMANTIC_DEPLOYMENT_IDENTITY, value: /phase8-config/identity.json}
+            - {name: SEMANTIC_REQUIRE_CAPTURE_TRACE, value: "1"}
+            - {name: SEMANTIC_CLOCK_UNCERTAINTY_MS, value: "2"}
+            - {name: SEMANTIC_MAX_WORK_WAIT_MS, value: "40"}
+            - {name: SEMANTIC_STATUS_FILE, value: /phase8-status/semantic-status.json}
+            - {name: HOME, value: /tmp/phase8-sam3-home}
+            - {name: ROS_LOG_DIR, value: /tmp/phase8-sam3-logs}
+          volumeMounts:
+            - *config
+            - {name: tls, mountPath: /tls, readOnly: true}
+            - {name: status, mountPath: /phase8-status}
+          resources:
+            requests: {cpu: "1", memory: 1Gi}
+            limits: {cpu: "2", memory: 2Gi}
+          readinessProbe:
+            exec:
+              command:
+                - python3
+                - -c
+                - >-
+                  import json,time;
+                  s=json.load(open('/phase8-status/semantic-status.json'));
+                  assert s['ready'] and s['backend']=='http' and
+                  s['deployment_identity']==json.load(open('/phase8-config/identity.json')) and
+                  0 <= time.time_ns()-s['status_wall_ns'] < 500000000
+            periodSeconds: 2
+            timeoutSeconds: 1
+            failureThreshold: 1
+      volumes:
+        - name: config
+          configMap: {name: {{ include "physical-ai.name" . }}}
+        - name: tls
+          secret: {secretName: {{ .Values.serving.clientSecret }}, defaultMode: 0440}
+        - name: status
+          emptyDir: {sizeLimit: 16Mi}

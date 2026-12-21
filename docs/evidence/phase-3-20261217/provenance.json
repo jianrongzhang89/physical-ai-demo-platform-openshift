@@ -1,0 +1,46 @@
+{
+  "builder": "openshift",
+  "platform": "linux/amd64",
+  "images": {
+    "hotel-patrol": "quay.io/jianrzha/physical-ai-hotel-patrol@sha256:5918e10ceb69cd3b62fefbe79da9da0aae3b3c03d29c1a84ffa9863fd8d87f72",
+    "robotics-base": "quay.io/jianrzha/physical-ai-robotics-base@sha256:19acecb25b766d966144347bd79e98eb38cc5b49dbee9159018cf5f494aa732e",
+    "sam3-adapter": "quay.io/jianrzha/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2",
+    "sam3-server": "quay.io/jianrzha/physical-ai-sam3-server@sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073"
+  },
+  "tests": {
+    "robotics-base": {
+      "status": "passed",
+      "script_sha256": "4f3b16ff7e4edd367c0ffb654a13770b4c3fc4363f20d1de02bbcdbbdd7e27be"
+    },
+    "hotel-patrol": {
+      "status": "passed",
+      "script_sha256": "4f3b16ff7e4edd367c0ffb654a13770b4c3fc4363f20d1de02bbcdbbdd7e27be"
+    },
+    "sam3-adapter": {
+      "status": "passed",
+      "script_sha256": "4f3b16ff7e4edd367c0ffb654a13770b4c3fc4363f20d1de02bbcdbbdd7e27be"
+    },
+    "sam3-server": {
+      "status": "passed",
+      "script_sha256": "4f3b16ff7e4edd367c0ffb654a13770b4c3fc4363f20d1de02bbcdbbdd7e27be"
+    }
+  },
+  "per_image_inputs": {
+    "robotics-base": {
+      "build": "initial",
+      "inputs_sha256": "4fd415b05f091c9c7f0a6757c3c23a8816972652db6e95ddb183f9f89b5724ac"
+    },
+    "hotel-patrol": {
+      "build": "hotel-fix",
+      "inputs_sha256": "92019d267d13982da152178a69d6bbd8ee9ce444dc4b47074f6099d5997d24e2"
+    },
+    "sam3-adapter": {
+      "build": "initial",
+      "inputs_sha256": "4fd415b05f091c9c7f0a6757c3c23a8816972652db6e95ddb183f9f89b5724ac"
+    },
+    "sam3-server": {
+      "build": "port-fix",
+      "inputs_sha256": "eb9c5043c242a02555c6e58e7c80d3865567ae9a0dcf5ad86cc48a9ff02af75e"
+    }
+  }
+}

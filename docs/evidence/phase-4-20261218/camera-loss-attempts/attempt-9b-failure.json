@@ -1,0 +1,1 @@
+{"result":"failed_preflight_warmup_race","run":"camera-loss-20261220T2240Z","note":"same warm-up race; stream healthy (streak 38s) but preflight found 0 cells during its 25s window"}

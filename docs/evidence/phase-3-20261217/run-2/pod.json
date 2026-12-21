@@ -1,0 +1,29 @@
+{
+  "namespace": "zhang-test",
+  "release": "tour",
+  "pod": "tour-hotel-patrol-dc956d4f7-zchvf",
+  "uid": "681eacaf-8c83-4feb-a895-bc510cc6fba9",
+  "phase": "Running",
+  "containers": {
+    "hotel-nav2-rmf": {
+      "ready": true,
+      "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-hotel-patrol@sha256:5918e10ceb69cd3b62fefbe79da9da0aae3b3c03d29c1a84ffa9863fd8d87f72",
+      "restartCount": 0,
+      "state": {
+        "running": {
+          "startedAt": "2026-12-17T16:29:14Z"
+        }
+      }
+    },
+    "sam3-serving-client": {
+      "ready": true,
+      "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2",
+      "restartCount": 0,
+      "state": {
+        "running": {
+          "startedAt": "2026-12-17T16:29:14Z"
+        }
+      }
+    }
+  }
+}

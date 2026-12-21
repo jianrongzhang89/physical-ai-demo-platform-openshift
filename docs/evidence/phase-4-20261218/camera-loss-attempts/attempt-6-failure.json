@@ -1,0 +1,23 @@
+{
+  "result": "failed_stopped_before_injection",
+  "trial": "camera-loss",
+  "attempt": 6,
+  "run": "out/phase4/l40s-detour-20261218T203817Z/camera-loss-6",
+  "topology": "colocated (router+perception on ip-10-0-55-116) with raised zenoh CPU budgets (500m/2CPU)",
+  "stop_reason": "native_lease_margin_exhausted",
+  "stop_after_arm_s": 1.28,
+  "fault_injected": false,
+  "verifier_passed": false,
+  "semantic_lease_held": true,
+  "root_cause": {
+    "summary": "The route-latency fix held the semantic lease through motion (2 grace events, no staleness). The trial then died on command-authority marginality: Nav2's cmd_vel source stalled ~370 ms during motion start (source_wall frozen across lease sequences 121-123 while expires_wall is capped at source+58 ms); the coordinator correctly refused to forward the expired source at sequence 124.",
+    "evidence": {
+      "route_latency_ms": {"p50": 29, "p95": 274, "max": 589},
+      "route_tail_note": "tail persists: head-of-line blocking behind image streams in the zenoh bridge work threads (work_thread_num: 2), not CPU throttling; it no longer breaks the semantic lease during the armed window",
+      "robot_motion_m": 0.081,
+      "source_stall_ms": 370
+    }
+  },
+  "context": "Same RTF-0.5 command-budget marginality class as detour-1 (command_expired at 11.5 s) which detour-2 survived with 63 grace rescues over 70 s. Retry odds depend on Nav2 avoiding >100 ms stalls during motion start.",
+  "thresholds_changed": false
+}

@@ -1,0 +1,81 @@
+{{- if .Values.fixture }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "physical-ai.name" . }}-fixture
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "physical-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: fixture
+    physical-ai/zenoh-client: "true"
+spec:
+  serviceAccountName: {{ include "physical-ai.name" . }}
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 1800
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  nodeSelector: {{ .Values.renderNodeSelector | toJson }}
+  tolerations: {{ .Values.renderTolerations | toJson }}
+  containers:
+    {{- include "physical-ai.zenohBridge" (dict "root" . "role" "fixture" "domain" 88 "name" "camera-bridge") | nindent 4 }}
+    {{- include "physical-ai.zenohBridge" (dict "root" . "role" "navigation" "domain" 85 "name" "navigation-bridge") | nindent 4 }}
+    - name: guard
+      image: {{ .Values.guardImage | quote }}
+      securityContext: &restricted {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      resources: {requests: {cpu: "2", memory: 1Gi, nvidia.com/gpu: "1"}, limits: {cpu: "8", memory: 5Gi, nvidia.com/gpu: "1"}}
+      volumeMounts: [&shared {name: shared, mountPath: /tmp/phase5-sam3-shared}, &config {name: config, mountPath: /phase5-mat, readOnly: true}]
+      env:
+        - &partition {name: GZ_PARTITION, value: {{ printf "phase5-watchdog-%s" (include "physical-ai.name" .) | quote }}}
+        - &loopback {name: GZ_IP, value: "127.0.0.1"}
+        - &dds {name: CYCLONEDDS_URI, value: "file:///phase5-mat/cyclonedds.xml"}
+        - &rmw {name: RMW_IMPLEMENTATION, value: rmw_cyclonedds_cpp}
+        - &nav {name: ROS_DOMAIN_ID, value: "85"}
+        - &served {name: PHASE5_SERVED_TOPOLOGY, value: "1"}
+        - {name: PHASE5_OPERATOR_DEMO_TOKEN, valueFrom: {fieldRef: {fieldPath: metadata.uid}}}
+        - {name: GZ_SIM_SYSTEM_PLUGIN_PATH, value: /opt/semantic-safety/lib:/usr/lib/x86_64-linux-gnu/gz-sim-8/plugins:/opt/ros/jazzy/opt/gz_sim_vendor/lib/gz-sim-8/plugins}
+        - {name: PHASE5_SUITE, value: hotel-guarded}
+        - {name: PHASE5_FIXTURE_TIMEOUT_S, value: "1500"}
+        - {name: PHASE5_CONTACT_AUDIT, value: "1"}
+        - {name: PHASE5_CONTROLLER_ENDPOINT_CAPTURE, value: "1"}
+        - {name: PHASE5_CONSOLE_ONLY_SERVER, value: "1"}
+        - {name: PHASE5_SAM3_OBSERVATION, value: "1"}
+        {{- if eq .Values.trial "camera-loss" }}
+        - {name: PHASE5_SEMANTIC_FAULT_PROBE, value: "1"}
+        - {name: PHASE5_SEMANTIC_FAULT_MODE, value: camera_path_loss}
+        {{- end }}
+        - {name: PHASE6_SEMANTIC_ARM, value: "on"}
+        - {name: PHASE6_GOAL_X, value: "19.4008"}
+        - {name: PHASE6_GOAL_Y, value: "-31.594"}
+        - {name: PHASE6_TF_WITNESS, value: "1"}
+        - {name: PHASE6_LETHAL_EXPERIMENT, value: "1"}
+        - {name: PHASE5_REAR_CASTERS, value: "1"}
+        - {name: PHASE5_PHYSICS_STEP, value: "0.002"}
+        - {name: PHASE5_LIDAR_RANGE, value: "12.0"}
+        - {name: PHASE5_ODOM_FREQUENCY, value: "200.0"}
+        - {name: PHASE5_HEADLESS_RENDERING, value: "1"}
+        - {name: NVIDIA_DRIVER_CAPABILITIES, value: all}
+    - name: camera
+      image: {{ .Values.cameraImage | quote }}
+      securityContext: *restricted
+      resources: {requests: {cpu: 250m, memory: 512Mi}, limits: {cpu: "2", memory: 2Gi}}
+      volumeMounts: [*config]
+      env: [*partition, *dds, &camera {name: ROS_DOMAIN_ID, value: "88"}, {name: SEMANTIC_CAMERA_SUBSCRIPTION_DEPTH, value: "20"}]
+    - name: viewer
+      image: {{ .Values.viewerImage | quote }}
+      securityContext: *restricted
+      resources: {requests: {cpu: "1", memory: 512Mi}, limits: {cpu: "3", memory: 2Gi}}
+      env: [*partition]
+    {{- range $item := list (list "label-relay" "phase6_label_relay" "88" "--shared-dir /tmp/phase5-sam3-shared" "100m") (list "tf-witness" "phase6_tf_witness" "85" "" "100m") (list "observer" "sam3_observer_worker" "88" "--shared-dir /tmp/phase5-sam3-shared" "500m") }}
+    - name: {{ index $item 0 }}
+      image: {{ $.Values.guardImage | quote }}
+      command: ["/bin/bash", "-ec"]
+      args: ["source /opt/ros/jazzy/setup.bash; exec python3 /opt/semantic-safety/src/{{ index $item 1 }}.py {{ index $item 3 }}"]
+      securityContext: *restricted
+      resources: {requests: {cpu: {{ index $item 4 }}, memory: 256Mi}, limits: {cpu: "2", memory: 2Gi}}
+      env: [*partition, *loopback, *dds, *rmw, *served, {name: ROS_DOMAIN_ID, value: {{ index $item 2 | quote }}}, {name: HOME, value: /tmp}]
+      volumeMounts: [*config, *shared]
+    {{- end }}
+  volumes:
+    - {name: config, configMap: {name: {{ include "physical-ai.name" . }}}}
+    - {name: shared, emptyDir: {sizeLimit: 32Mi}}
+{{- end }}

@@ -1,0 +1,43 @@
+{
+  "result": "failed_stopped_before_injection",
+  "trial": "camera-loss",
+  "attempt": 2,
+  "run": "out/phase4/l40s-detour-20261218T203817Z/camera-loss-2",
+  "serving_release": "mat-l40s-2038",
+  "guard_image": "sha256:4953cf77494fa086f2eb813db1e659c240bca13d2a2f77aed4655895237fc61c (includes request()-audit fix)",
+  "render_node": "ip-10-0-30-1.ec2.internal (NVIDIA-A10G)",
+  "perception_router_node": "ip-10-0-44-171.ec2.internal (free scheduling; 19355m CPU requests / 15500m allocatable)",
+  "fixture_uid": "4afd7687-20ea-455f-aabb-c22e783736a3",
+  "operator_released": true,
+  "verifier_passed": false,
+  "stage": "stopped_before_injection",
+  "stop_reason": "semantic_stale",
+  "stop_after_arm_s": 0.90,
+  "fault_injected": false,
+  "arming_fix_worked": true,
+  "root_cause": {
+    "summary": "The armed-semantic lease evidence (SAM3 timing records) crosses the zenoh route perception->router->fixture. The perception pod and router were freely scheduled onto ip-10-0-44-171, a shared node overcommitted to 125% of allocatable CPU. Route latency: p50 23 ms, p95 278 ms, max 711 ms - identical in the passing detour-2 run. The 500 ms capture-age contract cannot absorb pipeline age (~200 ms) plus the route tail: the renewals at result wall 491.358 (route 285 ms) and 491.502 (180 ms) reached the worker after the lease deadline; the gate correctly tripped semantic_stale.",
+    "evidence": {
+      "route_latency_ms": {"p50": 23, "p90": 166, "p95": 278, "max": 711},
+      "last_renewed_from_result_wall_s": 491.219,
+      "deadline_wall_s": 491.53,
+      "late_renewals": [
+        {"result_wall_s": 491.358, "worker_receipt_s": 491.643, "latency_ms": 284.6},
+        {"result_wall_s": 491.502, "worker_receipt_s": 491.683, "latency_ms": 180.4}
+      ],
+      "pump_healthy": "stage timings: max guard stage 14.3 ms, no stalls",
+      "detour2_route_latency_identical": "p95 279 ms; detour passed because require_semantics=false excludes the semantic leases from gate.required during motion"
+    }
+  },
+  "fix_proposed": "Add optional perception/router placement hooks to the hotel-mat chart and pin both to a quiet g5-gpu node (ip-10-0-39-214) in the site file; no thresholds, no image rebuild; detour regression required after the chart change",
+  "thresholds_changed": false,
+  "evidence": [
+    "runtime-snapshot.tgz",
+    "suite.json",
+    "stationary.json",
+    "operator-ready.json",
+    "operator-release.json",
+    "pods.json",
+    "*.log"
+  ]
+}

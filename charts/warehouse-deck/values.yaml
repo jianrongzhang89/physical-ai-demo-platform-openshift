@@ -1,0 +1,10 @@
+routerPort: 7447
+routerImage: ""
+workerImage: ""
+bridgeImage: ""
+version: v1
+payload: 0.0
+rtf: 4.0
+identities: ""
+serving:
+  service: ""

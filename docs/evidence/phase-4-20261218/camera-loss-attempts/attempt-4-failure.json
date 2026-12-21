@@ -1,0 +1,28 @@
+{
+  "result": "failed_stopped_before_injection",
+  "trial": "camera-loss",
+  "attempt": 4,
+  "run": "out/phase4/l40s-detour-20261218T203817Z/camera-loss-4",
+  "topology": "router+perception pinned to ip-10-0-55-116 (quiet node), fixture on ip-10-0-30-1",
+  "guard_image": "sha256:4953cf77494fa086f2eb813db1e659c240bca13d2a2f77aed4655895237fc61c",
+  "stop_reason": "semantic_stale",
+  "stop_after_arm_s": 2.09,
+  "fault_injected": false,
+  "verifier_passed": false,
+  "note_attempt_3": "attempt 3 (camera-loss-3) expired at the operator gate (600 s hold) without a start; pod Failed; no fault injected",
+  "root_cause": {
+    "summary": "Node colocation alone did not remove the route-latency tail: p95 191 ms / max 579 ms (vs 278/711 on the noisy node). The zenoh router and all bridges were CPU-limited to 500m; CFS bandwidth throttling imposes 100 ms-period stalls and three throttled hops (perception bridge -> router -> camera bridge) produced the 100-580 ms tail. Three consecutive spikes (433/327/214 ms) at t+2.0-2.6 s broke the renewal chain.",
+    "evidence": {
+      "route_latency_ms": {"p50": 25, "p90": 151, "p95": 191, "max": 579},
+      "armed_window_s": 2.08,
+      "robot_motion_m": 0.137,
+      "breaking_spikes": [
+        {"result_wall_s": 336.255, "route_ms": 433},
+        {"result_wall_s": 336.408, "route_ms": 327},
+        {"result_wall_s": 336.551, "route_ms": 214}
+      ]
+    }
+  },
+  "fix_applied": "Raised zenoh CPU budgets in charts/physical-ai-common/templates/_zenoh.tpl: router and bridge containers requests 100m->500m, limits 500m->2 CPU. Chart-only change; only hotel-mat renders these templates; no thresholds changed; no image rebuild",
+  "thresholds_changed": false
+}

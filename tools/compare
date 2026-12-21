@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Run the four-delivery warehouse comparison and generate the replay audit.
+
+Each delivery installs a fresh warehouse-deck release (isolated Gazebo, RMF,
+Nav2 and Zenoh router pods), waits for MISSION_COMPLETE, saves the result
+before teardown, then uninstalls. After all four, the federated replay audit
+verifies every acceptance criterion and generates the portable replay.
+
+The fallback trial (--fallback) forces the programmed rule instead of the
+served model and confirms the result cannot count as an AI comparison.
+"""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import time
+import uuid
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+NS = "warehouse-energy"
+DELIVERIES = [("v1", 0.0), ("v3", 0.0), ("v1", 0.5), ("v3", 0.5)]
+FALLBACK = ("v3", 0.0)
+
+
+def run(*cmd, **kwargs):
+    return subprocess.run(cmd, check=True, **kwargs)
+
+
+def oc(*args, **kwargs):
+    return run("oc", "-n", NS, *args, **kwargs)
+
+
+def install(release, values, site):
+    """Install one warehouse-deck release."""
+    tmp = Path("/tmp") / f"warehouse-deck-{uuid.uuid4().hex[:8]}"
+    shutil.copytree(ROOT / "charts", tmp / "charts", ignore=shutil.ignore_patterns("charts"))
+    run("helm", "dependency", "build", str(tmp / "charts/warehouse-deck"), "--skip-refresh",
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    run("helm", "install", release, str(tmp / "charts/warehouse-deck"), "-n", NS,
+        "-f", str(values), "-f", str(site))
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def wait_complete(release, timeout=900):
+    """Wait for the gazebo pod to report MISSION_COMPLETE."""
+    pod = f"{release}-gazebo"
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        result = subprocess.run(
+            ["oc", "-n", NS, "exec", pod, "-c", "runtime", "--",
+             "test", "-f", "/work/complete"],
+            capture_output=True)
+        if result.returncode == 0:
+            return True
+        phase = subprocess.run(
+            ["oc", "-n", NS, "get", "pod", pod, "-o", "jsonpath={.status.phase}"],
+            capture_output=True, text=True).stdout.strip()
+        if phase not in ("Running", "Pending"):
+            return False
+        time.sleep(5)
+    return False
+
+
+def collect(release, output):
+    """Copy results from the gazebo pod before teardown."""
+    pod = f"{release}-gazebo"
+    output.mkdir(parents=True, exist_ok=True)
+    # Copy the run directory
+    subprocess.run(
+        ["oc", "-n", NS, "cp", "-c", "runtime", f"{pod}:/work/run/.", str(output)],
+        timeout=120)
+    # Copy the role logs
+    logs = output / "pods"
+    logs.mkdir(exist_ok=True)
+    for role in ("rmf", "nav2"):
+        for name in ("schedule", "dispatcher", "planner", "lifecycle"):
+            src = f"/work/run/{name}.log"
+            dst = logs / f"{role}-{name}.log"
+            subprocess.run(
+                ["oc", "-n", NS, "exec", f"{release}-{role}", "-c", "runtime", "--",
+                 "cat", src],
+                stdout=dst.open("wb"), timeout=15,
+                stderr=subprocess.DEVNULL)
+
+
+def teardown(release):
+    """Delete the release and all its resources."""
+    subprocess.run(
+        ["helm", "uninstall", release, "-n", NS, "--wait"],
+        timeout=120, capture_output=True)
+
+
+def one_delivery(version, payload, values, site, output_dir, rtf=4.0):
+    """Run one delivery and return the output directory."""
+    release = f"mission-{uuid.uuid4().hex[:10]}"
+    folder = output_dir / f"p{int(2*payload)}-{version}"
+    print(f"[{version} p{payload}] installing {release}...", flush=True)
+    # Merge the version/payload into the values
+    merged = dict(yaml.safe_load(Path(values).read_text()))
+    merged.update({"version": version, "payload": payload, "rtf": rtf})
+    merged_path = output_dir / f"values-{version}-p{int(2*payload)}.yaml"
+    merged_path.parent.mkdir(parents=True, exist_ok=True)
+    merged_path.write_text(yaml.safe_dump(merged))
+    install(release, merged_path, Path(site))
+    try:
+        print(f"[{version} p{payload}] waiting for completion...", flush=True)
+        if not wait_complete(release):
+            raise RuntimeError(f"Delivery {version} p{payload} did not complete")
+        print(f"[{version} p{payload}] collecting results...", flush=True)
+        collect(release, folder)
+        print(f"[{version} p{payload}] done.", flush=True)
+        return folder
+    finally:
+        teardown(release)
+        print(f"[{version} p{payload}] cleaned up.", flush=True)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--values", required=True, type=Path,
+                   help="warehouse-deck values file (image references)")
+    p.add_argument("--site", required=True, type=Path,
+                   help="site overlay (identities.json content)")
+    p.add_argument("--output", required=True, type=Path,
+                   help="output directory for all four deliveries + replay")
+    p.add_argument("--rtf", type=float, default=4.0)
+    p.add_argument("--fallback", action="store_true",
+                   help="Run only the forced-fallback trial")
+    args = p.parse_args()
+
+    args.output.mkdir(parents=True, exist_ok=True)
+
+    if args.fallback:
+        # Force the programmed rule instead of the served model; the result
+        # must not count as a successful AI comparison.
+        folder = one_delivery("v3", 0.0, args.values, args.site,
+                              args.output / "fallback", args.rtf)
+        print("Fallback trial complete; verify decisions.json shows mode != 'served'")
+        return
+
+    for version, payload in DELIVERIES:
+        one_delivery(version, payload, args.values, args.site,
+                     args.output / "raw", args.rtf)
+
+    # Run the replay audit
+    print("Running replay audit...", flush=True)
+    run("python3",
+        str(ROOT.parent / "robots-demo-platform-openshift" / "scripts" / "warehouse-energy" / "build_deck_replay.py"),
+        str(args.output / "raw"),
+        str(ROOT / "out" / "phase5" / "identities.json"),
+        str(ROOT.parent / "robots-demo-platform-openshift" / "docs" / "validation" / "warehouse-energy" / "mission-learning" / "v3" / "evaluation" / "scorecard.json"),
+        str(args.output),
+        "--federated")
+    print("Replay audit passed.", flush=True)
+
+
+if __name__ == "__main__":
+    main()

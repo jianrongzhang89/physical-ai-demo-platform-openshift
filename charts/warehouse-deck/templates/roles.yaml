@@ -1,0 +1,82 @@
+{{- $roles := list
+  (dict "role" "gazebo" "domain" "84" "config" "gazebo.json5")
+  (dict "role" "rmf" "domain" "85" "config" "rmf.json5")
+  (dict "role" "nav2" "domain" "86" "config" "nav2.json5") -}}
+{{- range $r := $roles }}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ $.Release.Name }}-{{ $r.role }}
+  namespace: {{ $.Release.Namespace | quote }}
+  labels:
+    {{- include "physical-ai.labels" $ | nindent 4 }}
+    app.kubernetes.io/component: {{ $r.role }}
+    physical-ai/zenoh-client: "true"
+    {{- if eq $r.role "gazebo" }}
+    mission-client: warehouse-mission-v1
+    {{- end }}
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 900
+  terminationGracePeriodSeconds: 15
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  {{- if eq $r.role "gazebo" }}
+  automountServiceAccountToken: true
+  serviceAccountName: warehouse-mission-v1-client
+  {{- else }}
+  automountServiceAccountToken: false
+  {{- end }}
+  containers:
+    - name: runtime
+      image: {{ $.Values.workerImage | quote }}
+      command:
+        - /bin/bash
+        - -c
+        - |
+          set -eo pipefail
+          cd /work
+          trap 'tail -n 30 /work/run/*.log || true' ERR
+          source /opt/ros/jazzy/setup.bash
+          source /opt/rmf_demos_ws/install/setup.bash
+          cp /opt/mission-src/plugins/*.so /work/
+          python3 -u /opt/mission-src/scripts/warehouse-energy/transfer_deck.py drive \
+            {{ $.Values.version }} {{ $.Values.payload }} /mission/identities.json \
+            --output /work/run --rtf {{ $.Values.rtf }}
+          touch /work/complete
+          echo MISSION_COMPLETE
+          exec sleep infinity
+      env:
+        - {name: ROS_DOMAIN_ID, value: "{{ $r.domain }}"}
+        - {name: ROS_DISTRO, value: jazzy}
+        - {name: RMW_IMPLEMENTATION, value: rmw_cyclonedds_cpp}
+        - {name: CYCLONEDDS_URI, value: "file:///mission/cyclonedds.xml"}
+        - {name: GZ_IP, value: "127.0.0.1"}
+        - {name: GZ_PARTITION, value: {{ $.Release.Name | quote }}}
+        - {name: ROS_LOG_DIR, value: /work/ros-log}
+        - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+        - {name: MISSION_ROLE, value: "{{ $r.role }}"}
+        - {name: MISSION_SERVING_SERVICE, value: {{ $.Values.serving.service | quote }}}
+      resources: {requests: {cpu: 100m, memory: 1200Mi}, limits: {cpu: "4", memory: 8Gi}}
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}, seccompProfile: {type: RuntimeDefault}}
+      volumeMounts:
+        - {name: config, mountPath: /mission, readOnly: true}
+        - {name: work, mountPath: /work}
+    - name: bridge
+      image: {{ $.Values.bridgeImage | quote }}
+      args: ["-c", "/mission/{{ $r.config }}"]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}, seccompProfile: {type: RuntimeDefault}}
+      resources: {requests: {cpu: 500m, memory: 128Mi}, limits: {cpu: "2", memory: 512Mi}}
+      env:
+        - {name: ROS_DOMAIN_ID, value: "{{ $r.domain }}"}
+        - {name: ROS_DISTRO, value: jazzy}
+        - {name: RMW_IMPLEMENTATION, value: rmw_cyclonedds_cpp}
+        - {name: CYCLONEDDS_URI, value: "file:///mission/cyclonedds.xml"}
+      volumeMounts:
+        - {name: config, mountPath: /mission, readOnly: true}
+  volumes:
+    - name: config
+      configMap: {name: {{ include "physical-ai.name" $ }}}
+    - name: work
+      emptyDir: {sizeLimit: 4Gi}
+{{- end }}

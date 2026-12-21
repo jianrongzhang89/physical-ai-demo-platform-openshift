@@ -1,0 +1,27 @@
+{
+  "mission": "deck-v1-p0",
+  "route": "direct",
+  "side": "right",
+  "wait_s": 0.0,
+  "bay_s": 69.35399999999998,
+  "delivery_s": 199.95,
+  "modeled_wh": 0.5577245306428504,
+  "pallet_clearance_m": 0.18565199196755494,
+  "bay_middle_speed_mps": 0.04932747413635897,
+  "bay_entry": {
+    "pose_s": 145.596,
+    "x_m": 12.605060961783966,
+    "y_m": -2.337229224416522e-06,
+    "yaw_rad": -0.0002531944799772208,
+    "speed_mps": 0.0379175722564741,
+    "payload_kg": 0.0,
+    "energy_sample_s": 145.578,
+    "soc_fraction": 0.783135926976,
+    "battery_w": 10.0008129868
+  },
+  "bay_entry_s": 145.596,
+  "frames": {
+    "dispatch": 7,
+    "bay_entry": 12
+  }
+}

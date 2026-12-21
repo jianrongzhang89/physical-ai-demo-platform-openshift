@@ -1,0 +1,25 @@
+{
+  "rmf": {
+    "samples": 2884,
+    "max_lag_s": 0.3400000000000034,
+    "relay": {
+      "ns": 196514000000,
+      "samples": 2465,
+      "dropped": 149
+    }
+  },
+  "nav2": {
+    "samples": 2884,
+    "max_lag_s": 0.2740000000000009,
+    "relay": {
+      "ns": 196514000000,
+      "samples": 2465,
+      "dropped": 151
+    }
+  },
+  "gazebo": {
+    "ns": 196514000000,
+    "samples": 2465,
+    "dropped": 150
+  }
+}

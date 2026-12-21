@@ -1,0 +1,8 @@
+{
+  "initial": 1406,
+  "tile-negative": 0,
+  "identity_mismatch_rejected": true,
+  "server": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-server@sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073",
+  "adapter": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2",
+  "weights": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e"
+}

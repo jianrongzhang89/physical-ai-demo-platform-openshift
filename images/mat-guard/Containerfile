@@ -1,0 +1,10 @@
+ARG BASE
+FROM ${BASE}
+USER 0
+COPY guard /opt/semantic-safety/src
+RUN ln -s /opt/semantic-safety/src/console-launcher /opt/semantic-safety/console-launcher \
+ && bash /opt/semantic-safety/src/build.sh
+USER 1001
+WORKDIR /opt/semantic-safety/src
+ENTRYPOINT ["/bin/bash", "/opt/semantic-safety/src/start.sh"]
+CMD []

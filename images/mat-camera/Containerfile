@@ -1,0 +1,7 @@
+ARG BASE
+FROM ${BASE}
+COPY camera/start.sh /opt/mat/camera/start.sh
+COPY camera/check.py /opt/mat/camera/check.py
+USER 1001
+ENTRYPOINT ["/bin/bash", "/opt/mat/camera/start.sh"]
+CMD []

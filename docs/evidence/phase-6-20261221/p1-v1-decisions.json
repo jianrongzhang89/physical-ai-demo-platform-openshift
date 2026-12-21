@@ -1,0 +1,85 @@
+{
+  "aisle": {
+    "task": "aisle",
+    "cutoff_s": 15.0,
+    "expected_identity": {
+      "model_sha256": "6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897",
+      "preprocessing_sha256": "04aa570473fe569d24adc8ad10ab1032321c68fed3be56687cd2c4ec03963833",
+      "dataset_sha256": "865c80794160427c6513a9bb4f2c15ff4dbcd706397e145d102453dec7105ee9",
+      "uri": "s3://warehouse-missions/mission-learning/models/6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897/v1.pt",
+      "version": "v1-6a31e8c79a00"
+    },
+    "deadline_ms": 1000.0,
+    "request_id": "0ea21a0d4e304c169a928d5dd564925e",
+    "mode": "served",
+    "predictions": {
+      "direct": {
+        "seconds": 0.0,
+        "upper_s": 41.73881912231445
+      }
+    },
+    "identity": {
+      "dataset_sha256": "865c80794160427c6513a9bb4f2c15ff4dbcd706397e145d102453dec7105ee9",
+      "model_sha256": "6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897",
+      "preprocessing_sha256": "04aa570473fe569d24adc8ad10ab1032321c68fed3be56687cd2c4ec03963833",
+      "uri": "s3://warehouse-missions/mission-learning/models/6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897/v1.pt",
+      "version": "v1-6a31e8c79a00"
+    },
+    "latency_ms": 79.91212792694569,
+    "applied_age_sim_s": 0.43599999999999994,
+    "selection": {
+      "selected": "direct",
+      "candidates": {
+        "direct": {
+          "mean_wh": 0.4845489641587786,
+          "upper_duration_s": 265.4808191223145,
+          "return_soc": 0.7356532133008508,
+          "feasible": true
+        },
+        "bypass": {
+          "mean_wh": 0.6259827523841514,
+          "upper_duration_s": 274.302,
+          "return_soc": 0.7345910206343207,
+          "feasible": true
+        }
+      },
+      "wait": {
+        "seconds": 0.0,
+        "upper_s": 41.73881912231445
+      }
+    }
+  },
+  "bay": {
+    "task": "bay",
+    "cutoff_s": 145.31,
+    "expected_identity": {
+      "model_sha256": "6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897",
+      "preprocessing_sha256": "04aa570473fe569d24adc8ad10ab1032321c68fed3be56687cd2c4ec03963833",
+      "dataset_sha256": "865c80794160427c6513a9bb4f2c15ff4dbcd706397e145d102453dec7105ee9",
+      "uri": "s3://warehouse-missions/mission-learning/models/6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897/v1.pt",
+      "version": "v1-6a31e8c79a00"
+    },
+    "deadline_ms": 1000.0,
+    "request_id": "1873708335d84ac391ca3d9a9e23cdc7",
+    "mode": "served",
+    "predictions": {
+      "left": {
+        "seconds": 7.641022682189941,
+        "upper_s": 13.73702335357666
+      },
+      "right": {
+        "seconds": 0.0,
+        "upper_s": 6.096000671386719
+      }
+    },
+    "identity": {
+      "dataset_sha256": "865c80794160427c6513a9bb4f2c15ff4dbcd706397e145d102453dec7105ee9",
+      "model_sha256": "6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897",
+      "preprocessing_sha256": "04aa570473fe569d24adc8ad10ab1032321c68fed3be56687cd2c4ec03963833",
+      "uri": "s3://warehouse-missions/mission-learning/models/6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897/v1.pt",
+      "version": "v1-6a31e8c79a00"
+    },
+    "latency_ms": 110.59140041470528,
+    "applied_age_sim_s": 0.5420000000000016
+  }
+}

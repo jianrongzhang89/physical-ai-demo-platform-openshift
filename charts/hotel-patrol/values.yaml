@@ -1,0 +1,6 @@
+service: {port: 6080}
+resources:
+  requests: {cpu: "4", memory: 8Gi}
+  limits: {cpu: "8", memory: 12Gi}
+nodeSelector: {}
+tolerations: []

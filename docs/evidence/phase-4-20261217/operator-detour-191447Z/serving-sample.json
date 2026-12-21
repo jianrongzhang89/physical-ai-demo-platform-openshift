@@ -1,0 +1,29 @@
+{
+  "image_sha256": "decc098db4d1542b6e7dc86bf6c5c85ce5fdc4bbe8ad2a4a8ad7f0f715c2e8e2",
+  "serving_image_digest": "sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073",
+  "client_roundtrip_ms": [
+    253.973381,
+    253.231205,
+    253.032806,
+    253.091761,
+    253.123455,
+    254.071645,
+    255.995489,
+    255.194599,
+    254.359628,
+    255.183201
+  ],
+  "client_mean_ms": 254.12571699999998,
+  "server_counts": {
+    "admission": 10.0,
+    "queue": 10.0,
+    "backend": 10.0,
+    "worker": 10.0
+  },
+  "server_mean_ms": {
+    "admission": 7.09247998893261,
+    "queue": 0.0,
+    "backend": 233.25783200562,
+    "worker": 234.30787846446037
+  }
+}

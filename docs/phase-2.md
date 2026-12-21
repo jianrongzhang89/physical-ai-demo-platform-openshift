@@ -99,6 +99,11 @@ project to reach the serving Service over TCP 8443. The chart provides no
 public Route. It allows ingress from the chosen client namespace and denies
 predictor egress. Check any other additive NetworkPolicies at the site.
 
+Chart 0.2.0 requires a server built with `DATA_PORT` support. The Service
+accepts mTLS on 8443 and forwards it to the model process on 8090. This
+leaves the pod's 8443 and 8643 listeners available for the OpenShift AI
+authorization proxy. The network policy admits the application port only.
+
 Obtain authorized access to
 [facebook/sam3](https://huggingface.co/facebook/sam3/tree/3c879f39826c281e95690f02c7821c4de09afae7)
 and download sam3.pt at the revision below using the Hugging Face CLI.
@@ -143,6 +148,12 @@ installed for further tests. Use Helm uninstall with the same name and project
 when finished. The externally staged PVC, server Secret, client Secret and
 client ServiceAccount are outside Helm ownership. Retain or remove them under
 the site's data policy. Inspect partial resources before retrying a failure.
+
+If the checkpoint has already been staged on the configured claim, pass
+`--use-existing-checkpoint` instead of `--weights`. The installer mounts the
+claim read-only and verifies the entire file against the pinned release before
+issuing credentials or installing the chart. This does not repair a partial
+upload or adopt an existing Helm release.
 
 ## Check hotel assets before the full robotics build
 

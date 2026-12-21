@@ -1,0 +1,15 @@
+{
+  "builder": "openshift",
+  "platform": "linux/amd64",
+  "inputs_sha256": "a8e88f27764c7fde4a9a84f49d61dccf0e943a22ac442f7c8b43a2d8d429c628",
+  "assets_sha256": "d079c5738bc272b56ea65e20206f4be9df7f7bb2b5f21dcb2ad8868f000678b1",
+  "images": {
+    "zenoh-bridge": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe"
+  },
+  "tests": {
+    "zenoh-bridge": {
+      "status": "passed",
+      "script_sha256": "c1930439e3c6f64d7c156cb1a7ab9958f6068c36cf9840a2d934a55bb042149d"
+    }
+  }
+}

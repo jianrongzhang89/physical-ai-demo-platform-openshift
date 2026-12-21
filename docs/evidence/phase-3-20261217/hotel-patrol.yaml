@@ -1,0 +1,2 @@
+adapterImage: quay.io/jianrzha/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2
+image: quay.io/jianrzha/physical-ai-hotel-patrol@sha256:5918e10ceb69cd3b62fefbe79da9da0aae3b3c03d29c1a84ffa9863fd8d87f72

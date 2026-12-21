@@ -1,0 +1,19 @@
+ARG BASE
+FROM docker.io/library/rust@sha256:16a7f242108de02f10fe4a392991679bafa7694e59f5b40a54d5af1be9b40d03 AS builder
+WORKDIR /src
+RUN rm -f /etc/apt/sources.list.d/debian.sources \
+ && echo 'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20250301T000000Z/ bookworm main' > /etc/apt/sources.list \
+ && apt-get -o Acquire::Retries=3 update && apt-get install -y --no-install-recommends cmake libclang-dev \
+ && rm -rf /var/lib/apt/lists/*
+RUN curl -fsSL --retry 3 https://codeload.github.com/eclipse-zenoh/zenoh-plugin-ros2dds/tar.gz/78345508ddeaa4cb0faa69d53f6d4ada9eb6327f -o /tmp/src.tgz \
+ && echo 'ccdde8491a0cf29e66cf0fd779dac93636fb29a56c89c3f6aebd2bddc6328c1e  /tmp/src.tgz' | sha256sum -c - \
+ && tar -xzf /tmp/src.tgz --strip-components=1 \
+ && echo 'f7406e807568d0eb4b056ceb460af3a1833e45ec35dfba37e26f1d5f7405eee3  Cargo.lock' | sha256sum -c -
+ENV CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=8
+RUN cargo fetch --locked && cargo build --release --offline --locked -j 3 -p zenoh-bridge-ros2dds
+FROM ${BASE}
+COPY --from=builder /src/target/release/zenoh-bridge-ros2dds /usr/local/bin/zenoh-bridge-ros2dds
+COPY --from=builder /src/LICENSE /usr/share/doc/zenoh/LICENSE
+COPY --from=builder /src/Cargo.lock /usr/share/doc/zenoh/Cargo.lock
+USER 1001
+ENTRYPOINT ["/usr/local/bin/zenoh-bridge-ros2dds"]

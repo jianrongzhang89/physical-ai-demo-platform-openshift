@@ -7,16 +7,18 @@ or research checkout are needed for these checks.
 
 [Phase 2 build and serving guide](docs/phase-2.md) covers the four hotel
 and SAM3 image recipes, their input locks, registry publication and the
-private model-serving chart. See the [local build record](docs/phase-2-results.md)
-for verified results and remaining cluster checks.
+private model-serving chart. See the [Phase 2 qualification record](docs/phase-2-results.md)
+for local builds, OpenShift builds, registry verification and live GPU results.
 
 | Scenario | Check available now | Live workload still to migrate |
 | --- | --- | --- |
-| Hotel patrol | Floor round trip, lift, motion, semantic plans and return evidence | Open-RMF multi-floor mission with Nav2 and SAM3 |
-| Hotel red mat | Stopped, disarmed robot beyond the mat and near the goal | Camera, guarded motion and inference-based avoidance |
+| Hotel patrol | [Two audited live floor round trips](docs/phase-3-results.md) with Open-RMF, Nav2 and SAM3, including a clean reinstall | Complete on the build site |
+| Hotel red mat | [Two live Zenoh installations passed the isolation test](docs/phase-4.md); offline endpoint auditor | Guarded detour and perception-loss stop against SAM3 |
 | Warehouse deck | Gazebo, RMF and Nav2 clock agreement | Zenoh federation, fine-tuning and model comparison |
 
 See [source revisions and assets](docs/imports.md) and [historical image identities](docs/reference-images.yaml).
+
+For the live multi-floor simulation, see the [Phase 3 hotel patrol runbook](docs/phase-3.md).
 
 ## Run the Phase 1 checks
 
@@ -99,7 +101,7 @@ Helm builds the pinned dependency in a temporary directory for every render.
 When changing the library version, update the consumer dependency, run
 `helm dependency update charts/smoke --skip-refresh` and commit Chart.lock.
 
-The hotel-patrol, hotel-mat, warehouse-deck and warehouse-learning application
-charts follow in later phases. Keep historical image identities separate from
+The hotel-mat, warehouse-deck and warehouse-learning application charts
+follow the multi-floor patrol. Keep historical image identities separate from
 deployable releases. Each new target needs a source recipe, pinned inputs and
 a functional test.

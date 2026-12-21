@@ -37,7 +37,9 @@ def create(project, kind, name, spec):
 
 
 def pod(project, name, image, account, volumes):
-    mounts = [{"name": k, "mountPath": "/" + k, "readOnly": k != "models"} for k in volumes]
+    mounts = [{"name": k, "mountPath": "/" + k,
+               "readOnly": k != "models" or v.get("persistentVolumeClaim", {}).get("readOnly", False)}
+              for k, v in volumes.items()]
     spec = {"restartPolicy": "Never", "serviceAccountName": account,
             "automountServiceAccountToken": False, "activeDeadlineSeconds": 1800,
             "volumes": [{"name": k, **v} for k, v in volumes.items()],
@@ -62,11 +64,15 @@ def main():
     p.add_argument("--name", required=True)
     p.add_argument("--site", required=True, type=Path)
     p.add_argument("--release", required=True, type=Path)
-    p.add_argument("--weights", required=True, type=Path)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--weights", type=Path)
+    source.add_argument("--use-existing-checkpoint", action="store_true",
+                        help="verify the checkpoint on the site's existing claim read-only")
     args = p.parse_args()
     demo = str(ROOT / "tools/demo")
     run(demo, "assets", "verify")
-    run(demo, "weights", args.weights)
+    if args.weights:
+        run(demo, "weights", args.weights)
     rendered = execute([demo, "render", "model-serving", "--site", str(args.site),
                         "--release", str(args.release), "--namespace", args.namespace, "--name", args.name])
     objects = {o["kind"]: o for o in yaml.safe_load_all(rendered) if o}
@@ -88,6 +94,28 @@ def main():
     serving = ["oc", "-n", args.namespace]
     clients = ["oc", "-n", client]
     run(*serving, "create", "--dry-run=server", "-f", "-", input=rendered, text=True)
+    claim = site["checkpointClaim"]
+    if args.weights:
+        create(args.namespace, "PersistentVolumeClaim", claim, {"accessModes": ["ReadWriteOnce"],
+               "resources": {"requests": {"storage": "8Gi"}}})
+    else:
+        run(*serving, "get", "pvc", claim, "-o", "name")
+    loader = name + ("-verify" if args.use_existing_checkpoint else "-import")
+    pod(args.namespace, loader, adapter, "default", {"models": {"persistentVolumeClaim": {
+        "claimName": claim, "readOnly": args.use_existing_checkpoint}}})
+    try:
+        run(*serving, "wait", "pod/" + loader, "--for=condition=Ready", "--timeout=10m")
+        check_id(args.namespace, loader, "adapter", adapter)
+        if args.weights:
+            with args.weights.open("rb") as stream:
+                run(*serving, "exec", "-i", loader, "--", "sh", "-ec", "cat > /models/sam3.pt", stdin=stream)
+        observed = execute(serving + ["exec", loader, "--", "sha256sum", "/models/sam3.pt"]).split()[0]
+        identity = json.loads((args.release / "serving-identity.json").read_text())
+        annotations = objects["InferenceService"]["metadata"]["annotations"]
+        if observed != identity["weights_sha256"] or observed != annotations["physical-ai.example.org/checkpoint-sha256"]:
+            raise ValueError("checkpoint checksum mismatch")
+    finally:
+        run(*serving, "delete", "pod", loader, "--wait=true")
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         issue(folder, host, uri)
@@ -96,22 +124,6 @@ def main():
         run(*clients, "create", "sa", name)
         run(*clients, "create", "secret", "generic", name + "-client", "--from-file=client.crt",
             "--from-file=client.key", "--from-file=server-ca.crt=ca.crt", cwd=folder)
-    claim = site["checkpointClaim"]
-    create(args.namespace, "PersistentVolumeClaim", claim, {"accessModes": ["ReadWriteOnce"],
-           "resources": {"requests": {"storage": "8Gi"}}})
-    loader = name + "-import"
-    pod(args.namespace, loader, adapter, "default", {"models": {"persistentVolumeClaim": {"claimName": claim}}})
-    try:
-        run(*serving, "wait", "pod/" + loader, "--for=condition=Ready", "--timeout=10m")
-        check_id(args.namespace, loader, "adapter", adapter)
-        with args.weights.open("rb") as stream:
-            run(*serving, "exec", "-i", loader, "--", "sh", "-ec", "cat > /models/sam3.pt", stdin=stream)
-        observed = execute(serving + ["exec", loader, "--", "sha256sum", "/models/sam3.pt"]).split()[0]
-        identity = json.loads((args.release / "serving-identity.json").read_text())
-        if observed != identity["weights_sha256"]:
-            raise ValueError("uploaded checkpoint checksum mismatch")
-    finally:
-        run(*serving, "delete", "pod", loader, "--wait=true")
     with tempfile.TemporaryDirectory() as tmp:
         shutil.copytree(ROOT / "charts", Path(tmp) / "charts", ignore=shutil.ignore_patterns("charts"))
         chart = Path(tmp) / "charts/model-serving"

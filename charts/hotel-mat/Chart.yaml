@@ -1,0 +1,9 @@
+apiVersion: v2
+name: hotel-mat
+description: Guarded red-mat scenario transport foundation
+version: 0.1.0
+type: application
+dependencies:
+  - name: physical-ai-common
+    version: 0.1.0
+    repository: file://../physical-ai-common

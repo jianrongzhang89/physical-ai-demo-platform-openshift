@@ -1,0 +1,9 @@
+apiVersion: v2
+name: hotel-patrol
+description: Simulated hotel round trip with Open-RMF, Nav2 and served SAM3
+version: 0.1.0
+type: application
+dependencies:
+  - name: physical-ai-common
+    version: 0.1.0
+    repository: file://../physical-ai-common

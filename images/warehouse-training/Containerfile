@@ -1,0 +1,14 @@
+ARG BASE
+FROM ${BASE}
+# warehouse-training: the pinned PyTorch runtime plus the mission training
+# code. This image runs inside the OpenShift AI Data Science Pipelines
+# "mission" application as a KFP container component. The training code
+# is also staged as a ConfigMap (content-addressed by the code digest) so
+# the pipeline can mount it at /opt/mission; this image provides the
+# Python/PyTorch/boto3 runtime.
+USER 0
+COPY training /opt/mission
+ENV PYTHONDONTWRITEBYTECODE=1
+USER 1001
+WORKDIR /opt/mission
+CMD []

@@ -1,0 +1,63 @@
+{{ include "physical-ai.serviceAccount" . }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-router
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "physical-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: router
+spec:
+  selector:
+    {{- include "physical-ai.selector" . | nindent 4 }}
+    app.kubernetes.io/component: router
+  ports: [{name: zenoh, port: {{ .Values.routerPort }}, targetPort: zenoh}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-router
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "physical-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: router
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "physical-ai.selector" . | nindent 6 }}
+      app.kubernetes.io/component: router
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "physical-ai.selector" . | nindent 14 }}
+      ports: [{protocol: TCP, port: {{ .Values.routerPort }}}]
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ .Release.Name }}-router
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "physical-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: router
+spec:
+  restartPolicy: Never
+  activeDeadlineSeconds: 900
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  automountServiceAccountToken: false
+  serviceAccountName: warehouse-mission-v1-client
+  containers:
+    - name: router
+      {{- with .Values.routerImage }}
+      image: {{ . | quote }}
+      {{- end }}
+      args: ["-c", "/mission/router.json5"]
+      ports: [{name: zenoh, containerPort: {{ .Values.routerPort }}}]
+      readinessProbe: {tcpSocket: {port: zenoh}, periodSeconds: 2}
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}, seccompProfile: {type: RuntimeDefault}}
+      resources: {requests: {cpu: 500m, memory: 128Mi}, limits: {cpu: "2", memory: 512Mi}}
+      volumeMounts: [{name: config, mountPath: /mission, readOnly: true}]
+  volumes: [{name: config, configMap: {name: {{ include "physical-ai.name" . }}}}]

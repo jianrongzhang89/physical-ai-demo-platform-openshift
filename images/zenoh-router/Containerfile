@@ -1,0 +1,15 @@
+ARG BASE
+FROM docker.io/library/rust@sha256:16a7f242108de02f10fe4a392991679bafa7694e59f5b40a54d5af1be9b40d03 AS builder
+WORKDIR /src
+RUN curl -fsSL --retry 3 https://codeload.github.com/eclipse-zenoh/zenoh/tar.gz/49c8a538da0b965b337ee169bb70eb3cf3523c4c -o /tmp/src.tgz \
+ && echo '6c23e321e4a0432be7df4307c9e1f3be10deeabbb608baad86f73635787bea20  /tmp/src.tgz' | sha256sum -c - \
+ && tar -xzf /tmp/src.tgz --strip-components=1 \
+ && echo 'c9b472bc8f088516ae4c43eadf9562bf45a722d31618a92902290078a1d3306e  Cargo.lock' | sha256sum -c -
+ENV CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=8
+RUN cargo fetch --locked && cargo build --release --offline --locked -j 3 -p zenohd --no-default-features --features zenoh/transport_tcp
+FROM ${BASE}
+COPY --from=builder /src/target/release/zenohd /usr/local/bin/zenohd
+COPY --from=builder /src/LICENSE /usr/share/doc/zenoh/LICENSE
+COPY --from=builder /src/Cargo.lock /usr/share/doc/zenoh/Cargo.lock
+USER 1001
+ENTRYPOINT ["/usr/local/bin/zenohd"]

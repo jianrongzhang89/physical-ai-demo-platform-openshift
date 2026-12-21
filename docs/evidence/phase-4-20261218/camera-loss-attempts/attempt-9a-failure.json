@@ -1,0 +1,1 @@
+{"result":"failed_preflight_warmup_race","run":"camera-loss-20261220T2219Z","note":"costmap semantic layer needs ~60-90s of streaming; fast bring-up ran the preflight at ~30-40s; zero cells; streak also broken by route tail"}

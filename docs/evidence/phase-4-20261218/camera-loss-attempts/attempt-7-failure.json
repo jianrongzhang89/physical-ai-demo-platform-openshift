@@ -1,0 +1,10 @@
+{
+  "result": "expired_waiting_for_operator",
+  "trial": "camera-loss",
+  "attempt": 7,
+  "run": "out/phase4/l40s-detour-20261218T203817Z/camera-loss-7",
+  "staged_at": "2026-12-18T19:31:32-05:00",
+  "failure": "verifier timed out after 1200 s; operator gate never released; pod Failed at its 1800 s deadline",
+  "fault_injected": false,
+  "note": "Installation expired unused (same class as camera-loss-3). Agreed final retry for this session; the camera-loss gate remains open."
+}

@@ -1,0 +1,22 @@
+{{- if gt (len .Release.Name) 38 }}{{ fail "hotel-mat release name must be at most 38 characters" }}{{ end -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  {{- include "physical-ai.metadata" . | nindent 2 }}
+data:
+  {{- if .Values.fixture }}
+  identity.json: |-
+    {{ .Values.identity | mustToJson }}
+  {{- end }}
+  cyclonedds.xml: |-
+    {{- if .Values.fixture }}
+    <CycloneDDS><Domain id="any"><General><Interfaces><NetworkInterface name="lo"/></Interfaces><AllowMulticast>false</AllowMulticast></General><Discovery><ParticipantIndex>auto</ParticipantIndex><MaxAutoParticipantIndex>200</MaxAutoParticipantIndex></Discovery><Internal><SocketReceiveBufferSize min="128 KiB" max="4 MiB"/><NackDelay>1ms</NackDelay></Internal></Domain></CycloneDDS>
+    {{- else }}
+    <CycloneDDS><Domain id="any"><General><Interfaces><NetworkInterface name="lo"/></Interfaces><AllowMulticast>false</AllowMulticast></General><Discovery><ParticipantIndex>auto</ParticipantIndex></Discovery></Domain></CycloneDDS>
+    {{- end }}
+  router.json: |-
+    {"mode":"router","listen":{"endpoints":["tcp/0.0.0.0:{{ .Values.routerPort }}"]},"scouting":{"multicast":{"enabled":false},"gossip":{"enabled":false}}}
+  {{- range $role, $route := (.Files.Get "files/routes.yaml" | fromYaml) }}
+  {{ $role }}.json: |-
+    {"mode":"client","connect":{"endpoints":["tcp/{{ include "physical-ai.name" $ }}:{{ $.Values.routerPort }}"],"exit_on_failure":false,"timeout_ms":-1},"scouting":{"multicast":{"enabled":false},"gossip":{"enabled":false}},"plugins":{"ros2dds":{"domain":{{ $route.domain }},"allow":{"publishers":{{ $route.publishers | toJson }},"subscribers":{{ $route.subscribers | toJson }},"service_servers":[],"service_clients":[],"action_servers":[],"action_clients":[]}}}}
+  {{- end }}

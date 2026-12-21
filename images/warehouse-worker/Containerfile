@@ -1,0 +1,22 @@
+ARG BASE
+FROM ${BASE}
+# warehouse-worker: the qualified robotics parent plus the mission runtime.
+# Both Gazebo plugins are compiled at build time against the parent's pinned
+# gz-sim8 headers; the runtime entrypoint copies them into /work where the
+# mission scripts reference them by absolute path (the research launcher
+# compiled them at pod start; the migration bakes them in per the plan).
+USER 0
+COPY worker /opt/mission-src
+RUN set -e \
+ && mkdir -p /opt/mission-src/plugins \
+ && flags="$(pkg-config --cflags --libs gz-sim8 gz-plugin2-register)" \
+ && g++ -std=c++17 -shared -fPIC /opt/mission-src/plugins-src/WarehouseTelemetry.cc \
+      -o /opt/mission-src/plugins/libWarehouseTelemetry.so $flags \
+ && g++ -std=c++17 -shared -fPIC /opt/mission-src/plugins-src/MissionCart.cc \
+      -o /opt/mission-src/plugins/libMissionCart.so $flags \
+ && rm -rf /opt/mission-src/plugins-src \
+ && echo '9e1e43e2870e0baa5a86491a84ece05d15dc18d22be37b805225ef4b0b0b477d  /opt/mission-src/docs/validation/warehouse-energy/phase-0/baseline-20261116/phase8-multilevel-hotel.world' \
+      | sha256sum -c -
+USER 1001
+WORKDIR /work
+CMD []

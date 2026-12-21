@@ -30,9 +30,10 @@ spec:
         - {name: TLS_KEY, value: /tls/tls.key}
         - {name: CLIENT_CA, value: /tls/client-ca.crt}
         - {name: CLIENT_POLICY, value: /policy/clients.json}
+        - {name: DATA_PORT, value: "8090"}
         - {name: HOME, value: /tmp}
       ports:
-        - {containerPort: 8443, name: https}
+        - {containerPort: 8090, name: data}
         - {containerPort: 8080, name: health}
       readinessProbe:
         httpGet: {path: /ready, port: 8080}
@@ -106,7 +107,7 @@ spec:
     component: predictor
     serving.kserve.io/inferenceservice: {{ $name }}
   ports:
-    - {name: https, port: 8443, targetPort: 8443}
+    - {name: https, port: 8443, targetPort: 8090}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -125,4 +126,4 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: {{ .Values.clientNamespace | quote }}
       ports:
-        - {protocol: TCP, port: 8443}
+        - {protocol: TCP, port: 8090}

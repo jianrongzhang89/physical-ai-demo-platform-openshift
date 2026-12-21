@@ -1,0 +1,15 @@
+{
+  "builder": "openshift",
+  "platform": "linux/amd64",
+  "inputs_sha256": "e5ad16a2b94bbd829b85b8acd294675bbf3af64c20294f1872e980700d671fff",
+  "assets_sha256": "d079c5738bc272b56ea65e20206f4be9df7f7bb2b5f21dcb2ad8868f000678b1",
+  "images": {
+    "mat-viewer": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-viewer@sha256:f0f5680d447267cf861457ef66766a98fdf5adbaa3c9b76b6c1508cada14edce"
+  },
+  "tests": {
+    "mat-viewer": {
+      "status": "passed",
+      "script_sha256": "fe1be88cc63381f632e631c808892fb93735a567bfa3a7b2df0379ffdd9240f5"
+    }
+  }
+}

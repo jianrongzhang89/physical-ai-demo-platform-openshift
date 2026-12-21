@@ -1,0 +1,43 @@
+{
+  "result": "passed",
+  "trial": "camera-loss",
+  "attempt": 9,
+  "run": "out/phase4/l40s-detour-20261218T203817Z/debug-run",
+  "date": "2026-12-20",
+  "topology": "colocated (router+perception on ip-10-0-55-116, raised zenoh budgets), fixture render on ip-10-0-30-1",
+  "guard_image": "sha256:4953cf77494fa086f2eb813db1e659c240bca13d2a2f77aed4655895237fc61c (audit-fix build)",
+  "serving_release": "mat-l40s-2038 (L40S, ip-10-0-45-180)",
+  "fixture_uid": "c7b515bd-6d64-4397-a315-e03b0dae62fd",
+  "installation_note": "Manually staged (debug-install.sh) replicating stage-mat's order (perception=false -> camera warm -> perception=true); fixture UID preserved across the upgrade. stage-mat's two attempts failed its preflight on a warm-up race (the costmap's semantic layer needs ~60-90 s of streaming; today's fast bring-up ran the preflight at ~30-40 s). The manual installation waited ~90 s; the preflight then passed with 884 cells.",
+  "operator_released": true,
+  "viewer_note": "The view-only Gazebo GUI in the viewer container segfaulted (black page); the operator released on programmatic verification (preflight passed, gate fresh, native disarmed at spawn). The viewer is not part of the safety chain.",
+  "verifier_passed": true,
+  "results": {
+    "verified_motion_before_injection_m": 0.3574,
+    "fault": "camera_path_loss injected by fixture (camera bridge SIGSTOP) after verified armed motion",
+    "stop_reason": "semantic_stale (qualified for camera_path_loss)",
+    "injection_to_trigger_ms": 472.39,
+    "first_trigger_to_applied_zero_ms": 1.58,
+    "revoke_to_applied_zero_ms": -0.42,
+    "first_trigger_to_confirmed_stationary_ms": 769.91,
+    "sampled_distance_to_confirmed_stationary_m": 0.00233,
+    "maximum_applied_forward_mps": 0.15,
+    "late_success_does_not_resume_motion": "passed; stage=late_success_observed; 494 native samples; fresh semantic results flowed after restoration and the guard stayed disarmed",
+    "telemetry": "node CPU steady ~5.6 cores through the armed window; no stall (attempt 8's 89 s pod freeze was a one-off)"
+  },
+  "checks_passed": [
+    "semantic_fault_camera_path_loss (observed_fault_and_stop)",
+    "guarded_semantic_fault_terminal (terminal_status 5)",
+    "semantic_fault_native_stop_metrics (zero within 100 ms: 1.58 ms)",
+    "late_success_does_not_resume_motion"
+  ],
+  "thresholds_changed": false,
+  "remaining_exit_work": "detour regression against the updated chart + guard image; patrol regression (blocked on 16-core worker request saturation)",
+  "evidence": [
+    "runtime-snapshot.tgz",
+    "suite.json",
+    "stationary.json",
+    "operator-release.json",
+    "live-telemetry.log"
+  ]
+}

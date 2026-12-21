@@ -1,0 +1,45 @@
+{
+  "result": "failed_command_expired",
+  "trial": "detour",
+  "run": "out/phase4/l40s-detour-20261218T203817Z",
+  "serving_release": "mat-l40s-2038",
+  "serving_gpu_node": "ip-10-0-45-180.ec2.internal (NVIDIA-L40S)",
+  "render_node": "ip-10-0-30-1.ec2.internal (NVIDIA-A10G)",
+  "fixture_uid": "4d48bb45-23c2-470e-8d13-810fb1f3217f",
+  "operator_released": true,
+  "navigation": "Nav2 goal canceled at 11.5 s by guarded stop",
+  "failed_subgate": "guarded_real_hotel_one_meter_goal",
+  "stop_reason": "command_expired",
+  "command_grace_events": 15,
+  "leases_enqueued": 1204,
+  "lease_applies_observed": 1567,
+  "lease_apply_lag_ms": {"p50": 4.1, "p99": 19.0, "max": 31.2},
+  "lease_queue_latency_ms": {"p50": 0.23, "p99": 5.2, "max": 10.0},
+  "simulator_rtf_armed_window": 0.51,
+  "simulator_rtf_whole_run": 0.58,
+  "sam3_matched_rate_per_s_armed_window": 7.05,
+  "sam3_p95_capture_age_ms_armed_window": 217.4,
+  "sam3_backend_mean_ms": 121.3,
+  "robot_stop_pose": {"x": 16.069, "note": "0.67 m from spawn, mat spans x 16.80-18.00, no mat overlap"},
+  "guarded_stop_worked": true,
+  "physical_trace_available": true,
+  "overall_passed": false,
+  "comparison": {
+    "prior_l40s_detour_20261217T2124Z": {
+      "result": "incomplete_fixture_timeout",
+      "navigation": "Nav2 goal succeeded in 70.58 s",
+      "rtf_nav_window": 0.51,
+      "p95_capture_age_ms": 212.9,
+      "note": "same RTF; command gate is marginal at RTF ~0.5 — prior run survived by timing margin, this run's source-command cadence exceeded the 100 ms wall deadline 16 times"
+    }
+  },
+  "evidence": [
+    "detour/runtime-snapshot.tgz",
+    "detour/suite.json",
+    "detour/stationary.json",
+    "detour/operator-ready.json",
+    "detour/operator-release.json",
+    "detour/pods.json",
+    "detour/*.log"
+  ]
+}

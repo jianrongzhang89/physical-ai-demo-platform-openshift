@@ -1,0 +1,41 @@
+{
+  "result": "passed",
+  "trial": "detour-regression",
+  "run": "out/phase4/detour-regression-20261221",
+  "date": "2026-12-21",
+  "purpose": "Re-run the passing 18 December detour against the updated chart (placement hooks, raised zenoh budgets, PHASE5_FIXTURE_TIMEOUT_S 1200->1500) and the audit-fixed guard image (4953cf77)",
+  "topology": "colocated site (fixture ip-10-0-30-1, router+perception ip-10-0-55-116), L40S serving (mat-l40s-2038)",
+  "fixture_uid": "a1adf42f-80c2-479f-95d6-c686d6851bac",
+  "operator_released": true,
+  "verifier_passed": true,
+  "results": {
+    "nav": "goal_succeeded (terminal_status 4)",
+    "matched_rate_per_s": 5.48,
+    "p95_capture_age_ms": 474.38,
+    "min_hull_clearance_m": 0.0467,
+    "endpoint_distance_m": 0.086889,
+    "endpoint_audit": "passed (stationary, disarmed, clear of far edge)",
+    "route_latency_ms": {"p50": 44, "p95": 282, "max": 682}
+  },
+  "comparison_to_18_dec_pass": {
+    "endpoint_distance_m": {"dec18": 0.0864, "dec21": 0.0869},
+    "min_hull_clearance_m": {"dec18": 0.0467, "dec21": 0.0467},
+    "p95_capture_age_ms": {"dec18": 456.3, "dec21": 474.4},
+    "note": "identical physical outcome; the timing gate remains tight on this topology (route-tail variance +-60 ms at p95 swings 440-520 ms against the frozen 500 ms limit)"
+  },
+  "attempts_history": [
+    {"run": "detour-regression-20261220", "result": "verifier budget expired post-goal (1200 s); Nav2 succeeded, audit not serialized"},
+    {"run": "detour-regression-20261220b", "result": "preflight warm-up race (0 cells)"},
+    {"run": "detour-regression-20261220c", "result": "label-relay latch race at bring-up"},
+    {"run": "detour-regression-20261220d", "result": "motion + all physical checks passed, endpoint identical to qualification; official timing gate failed by 20.5 ms (p95 520.5 vs 500; route p50 degraded to 113 ms that run)"},
+    {"run": "detour-regression-20261220e", "result": "preflight/stage-mat timeout conflict (50 s exec vs 150 s patience)"},
+    {"run": "detour-regression-20261220f", "result": "verifier budget expired before operator Start (150 s preflight consumed it)"}
+  ],
+  "harness_fixes_landed": [
+    "scenarios/hotel-mat/preflight.py: warm-up patience 25 -> 120 s (acceptance conditions unchanged)",
+    "tools/stage-mat: preflight exec timeout 50 -> 170 s to match",
+    "charts/hotel-mat fixture: PHASE5_FIXTURE_TIMEOUT_S 1200 -> 1500 (fits the pod's 1800 s limit; a scheduling budget, not an acceptance threshold)"
+  ],
+  "thresholds_changed": false,
+  "remaining_exit_work": "Phase 3 patrol regression (blocked on 16-core worker request saturation); then cleanup of trial resources and shared-predictor verification"
+}

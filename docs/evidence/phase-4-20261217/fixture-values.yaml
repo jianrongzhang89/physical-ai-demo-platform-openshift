@@ -1,0 +1,27 @@
+adapterImage: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2
+bridgeImage: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe
+cameraImage: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-camera@sha256:4a7720e696773cccae63a107357bd782c2e1d042ca9bf1328c872594359a4d2b
+fixture: true
+guardImage: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd
+identity:
+  approved_prompts:
+  - red mat
+  container_digest: sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073
+  model_name: sam3-mat-v1
+  policy: avoid-target/v1
+  precision: bfloat16
+  prompt: red mat
+  schema: semantic-deployment/v1
+  shared_sha256:
+    inference_contract.py: d238d2490f826b6fbb70f07aa5579492dc425e8c858b780c8216679f121ffdef
+    sam3_backend.py: 3d83819971704e8ce642db98972194996307b314bb73cbb44257384e45714761
+    sam3_runtime_core.py: 683cf53a5b6378fa72d0cefe404bd899039b1420b4d5a2e7cfe3faecaf57085f
+  source_revision: 0570b3a5be9c4e694f23d85232fb55f4a6f1f7fc
+  threshold: 0.5
+  versions:
+    decoder: sam3-binary-instances/v1
+    model: 3c879f39826c281e95690f02c7821c4de09afae7
+    preprocess: sam3-pil-rgb/v1
+  weights_sha256: 9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e
+routerImage: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-router@sha256:c584780719469837498917e1342125049d7bb7ac05ab89d2fc4efd6831c26f5b
+viewerImage: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-viewer@sha256:f0f5680d447267cf861457ef66766a98fdf5adbaa3c9b76b6c1508cada14edce

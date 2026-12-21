@@ -36,3 +36,53 @@ targets:
     parents: []
     buildArgs: {BASE: python}
     test: tests/check-image.sh
+  zenoh-router:
+    platform: linux/amd64
+    context: images/zenoh-router
+    recipe: images/zenoh-router/Containerfile
+    parents: []
+    buildArgs: {BASE: python}
+    test: tests/check-image.sh
+  mat-camera: &mat_leaf
+    platform: linux/amd64
+    context: components/mat
+    recipe: images/mat-camera/Containerfile
+    parents: [hotel-patrol]
+    parentDigest: sha256:5918e10ceb69cd3b62fefbe79da9da0aae3b3c03d29c1a84ffa9863fd8d87f72
+    buildArgs: {BASE: hotel-patrol}
+    test: tests/check-image.sh
+  mat-viewer:
+    <<: *mat_leaf
+    recipe: images/mat-viewer/Containerfile
+  mat-guard:
+    <<: *mat_leaf
+    recipe: images/mat-guard/Containerfile
+  zenoh-bridge:
+    platform: linux/amd64
+    context: images/zenoh-bridge
+    recipe: images/zenoh-bridge/Containerfile
+    parents: []
+    buildArgs: {BASE: python}
+    test: tests/check-image.sh
+  warehouse-worker:
+    platform: linux/amd64
+    context: components/warehouse
+    recipe: images/warehouse-worker/Containerfile
+    parents: [hotel-patrol]
+    parentDigest: sha256:5918e10ceb69cd3b62fefbe79da9da0aae3b3c03d29c1a84ffa9863fd8d87f72
+    buildArgs: {BASE: hotel-patrol}
+    test: tests/check-image.sh
+  warehouse-serving:
+    platform: linux/amd64
+    context: components/warehouse
+    recipe: images/warehouse-serving/Containerfile
+    parents: []
+    buildArgs: {BASE: pytorch}
+    test: tests/check-image.sh
+  warehouse-training:
+    platform: linux/amd64
+    context: components/warehouse
+    recipe: images/warehouse-training/Containerfile
+    parents: []
+    buildArgs: {BASE: pytorch}
+    test: tests/check-image.sh

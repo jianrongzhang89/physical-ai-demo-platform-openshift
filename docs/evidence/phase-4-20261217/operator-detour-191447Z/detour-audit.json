@@ -1,0 +1,31 @@
+{
+  "physical_samples": 32251,
+  "robot_hull_radius_m": 0.246,
+  "minimum_physical_clearance_m": 0.04698365533538712,
+  "no_overlap": true,
+  "endpoint": {
+    "passed": false,
+    "goal_xy": [
+      19.4008,
+      -31.594
+    ],
+    "physical_xy": [
+      19.338024196570608,
+      -31.535682625767976
+    ],
+    "distance_m": 0.0856838236397271,
+    "tolerance_m": 0.2,
+    "stationary": true,
+    "clear_of_far_edge": true
+  },
+  "timing": {
+    "case": "sam3_observation_timing",
+    "passed": false,
+    "p95_capture_age_ms": 446.375138,
+    "p95_capture_age_limit_ms": 500.0,
+    "results_per_second": 3.6288325846456195,
+    "rate_limit_per_s": 5.0,
+    "records": 681
+  },
+  "overall_passed": false
+}

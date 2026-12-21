@@ -1,0 +1,19 @@
+{
+  "result": "failed_at_bringup",
+  "trial": "camera-loss",
+  "attempt": 5,
+  "run": "out/phase4/l40s-detour-20261218T203817Z/camera-loss-5",
+  "topology": "router+perception pinned to ip-10-0-55-116 with raised zenoh CPU budgets (500m/2CPU), fixture on ip-10-0-30-1",
+  "failure": "WaitTimeout: label metadata relayed onto the safety domain (45 s)",
+  "verifier_reached": "pre-operator bring-up (semantic wiring checks)",
+  "fault_injected": false,
+  "root_cause": {
+    "summary": "Transient-local label_info latch race at bring-up, documented in phase6_label_relay.py: the adapter publishes label_info once at startup; whether the latch crosses the bridge chain is startup-timing sensitive. The camera-bridge established the relay route at +4 s and the perception publisher announcement arrived at +25 s, but the latched sample never reached the relay on domain 88 within 45 s. 4 of 5 stagings today latched successfully; this is the known flaky path, not a regression from the resource change (no evidence of interaction beyond shifted startup timing).",
+    "evidence": {
+      "relay_route_declared": "00:18:45 (/phase6_label_relay_source declares Subscriber label_info)",
+      "perception_publisher_announced": "00:19:06",
+      "relay_published": 0
+    }
+  },
+  "action": "retry staging; bring-up race is cheap to detect and does not consume the operator window"
+}

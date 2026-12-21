@@ -1,0 +1,164 @@
+{
+  "run": "d3a1aef54939",
+  "namespace": "zhang-test",
+  "passed": true,
+  "images": {
+    "bridgeImage": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+    "probeImage": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2",
+    "routerImage": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-router@sha256:c584780719469837498917e1342125049d7bb7ac05ab89d2fc4efd6831c26f5b"
+  },
+  "pods": {
+    "p4-d3a1aef54939-a-hotel-mat-5f78f58c65-cxnxm": {
+      "uid": "dbf473ee-ec3e-4cd1-bb51-4c2f8d17a9e6",
+      "images": {
+        "router": "sha256:c584780719469837498917e1342125049d7bb7ac05ab89d2fc4efd6831c26f5b"
+      },
+      "ready": {
+        "router": true
+      }
+    },
+    "p4-d3a1aef54939-a-hotel-mat-fixture": {
+      "uid": "7e34ac89-5b71-4a78-a7cf-049e78e74250",
+      "images": {
+        "bridge": "sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+        "probe": "sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2"
+      },
+      "ready": {
+        "bridge": true,
+        "probe": true
+      }
+    },
+    "p4-d3a1aef54939-a-hotel-mat-navigation": {
+      "uid": "64355592-64aa-47ec-9010-5e4d1d338f9f",
+      "images": {
+        "bridge": "sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+        "probe": "sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2"
+      },
+      "ready": {
+        "bridge": true,
+        "probe": true
+      }
+    },
+    "p4-d3a1aef54939-a-hotel-mat-perception": {
+      "uid": "4a5f293b-e85a-457d-9589-cdea9036600f",
+      "images": {
+        "bridge": "sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+        "probe": "sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2"
+      },
+      "ready": {
+        "bridge": true,
+        "probe": true
+      }
+    },
+    "p4-d3a1aef54939-b-hotel-mat-5899dc9565-69svr": {
+      "uid": "a2f3c90f-4670-4657-b216-d697f0300a53",
+      "images": {
+        "router": "sha256:c584780719469837498917e1342125049d7bb7ac05ab89d2fc4efd6831c26f5b"
+      },
+      "ready": {
+        "router": true
+      }
+    },
+    "p4-d3a1aef54939-b-hotel-mat-fixture": {
+      "uid": "9f59dda7-c48b-49af-a77d-5ae1244644d3",
+      "images": {
+        "bridge": "sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+        "probe": "sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2"
+      },
+      "ready": {
+        "bridge": true,
+        "probe": true
+      }
+    },
+    "p4-d3a1aef54939-b-hotel-mat-navigation": {
+      "uid": "443b3501-d6fc-4763-9052-b51270e1e1dd",
+      "images": {
+        "bridge": "sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+        "probe": "sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2"
+      },
+      "ready": {
+        "bridge": true,
+        "probe": true
+      }
+    },
+    "p4-d3a1aef54939-b-hotel-mat-perception": {
+      "uid": "48fa74f9-8ea2-411b-a4a6-fc1160c68a57",
+      "images": {
+        "bridge": "sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+        "probe": "sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2"
+      },
+      "ready": {
+        "bridge": true,
+        "probe": true
+      }
+    }
+  },
+  "checks": [
+    {
+      "release": "p4-d3a1aef54939-a",
+      "role": "fixture",
+      "received": {
+        "/robot_1/semantic/timing": 197,
+        "/robot_1/semantic/status": 197
+      },
+      "unexpected": [],
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "release": "p4-d3a1aef54939-a",
+      "role": "navigation",
+      "received": {
+        "/robot_1/semantic/timing": 197
+      },
+      "unexpected": [],
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "release": "p4-d3a1aef54939-a",
+      "role": "perception",
+      "received": {
+        "/robot_1/camera/compression_trace": 197
+      },
+      "unexpected": [],
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "release": "p4-d3a1aef54939-b",
+      "role": "fixture",
+      "received": {
+        "/robot_1/semantic/timing": 197,
+        "/robot_1/semantic/status": 197
+      },
+      "unexpected": [],
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "release": "p4-d3a1aef54939-b",
+      "role": "navigation",
+      "received": {
+        "/robot_1/semantic/timing": 197
+      },
+      "unexpected": [],
+      "passed": true,
+      "exit_code": 0
+    },
+    {
+      "release": "p4-d3a1aef54939-b",
+      "role": "perception",
+      "received": {
+        "/robot_1/camera/compression_trace": 197
+      },
+      "unexpected": [],
+      "passed": true,
+      "exit_code": 0
+    }
+  ],
+  "uninstalled": {
+    "p4-d3a1aef54939-b": true,
+    "p4-d3a1aef54939-a": true
+  }
+}

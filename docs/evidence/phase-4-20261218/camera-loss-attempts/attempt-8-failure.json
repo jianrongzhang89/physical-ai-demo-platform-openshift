@@ -1,0 +1,29 @@
+{
+  "result": "failed_stopped_before_injection",
+  "trial": "camera-loss",
+  "attempt": 8,
+  "run": "out/phase4/camera-loss-20261219T1600Z",
+  "date": "2026-12-19",
+  "topology": "colocated (router+perception on ip-10-0-55-116, raised zenoh budgets), fixture on ip-10-0-30-1",
+  "guard_image": "sha256:4953cf77494fa086f2eb813db1e659c240bca13d2a2f77aed4655895237fc61c",
+  "operator_released": true,
+  "stop_reason": "semantic_stale",
+  "fault_injected": false,
+  "verifier_passed": false,
+  "progress": "Both prior blockers cleared: the arming audit race is fixed, the semantic lease held through motion start (route latency p50 19 ms / p95 196 ms, no semantic expiry during the armed window), and the command chain flowed cleanly at 9 ms heartbeat cadence. The robot began its turn (wz 0.32, x +0.05 m).",
+  "root_cause": {
+    "summary": "NEW FAILURE MODE: an ~89 s whole-fixture-pod stall at motion onset. At arm+1.0-1.5 s every pod-scoped activity ceased simultaneously (coordinator lease ticks, native status trace ingest, supervisor status writes, worker result receipts, camera-driven SAM3 results), while the pump's timed stages show no call exceeding 8.6 ms and the Nav2 goals stayed mid-execution. When the pod resumed at arm+90.6 s, the gate correctly tripped semantic_stale (fail-closed) and the probe reported stopped_before_injection.",
+    "evidence": {
+      "leases": "87, contiguous arm+0.003..0.903 s (9 ms cadence), then silence",
+      "armed_trace_rows": "120, ending arm+0.901 s; only 53 rows after arm+1 s, ending arm+1.50 s",
+      "supervisor_last_write": "arm+0.82 s",
+      "worker_last_result_receipt": "arm+~1.08 s",
+      "stage_timings": "all pump stages <= 8.6 ms max; the 7 slow events (11-47 s) are all pre-arm",
+      "node_after": "ip-10-0-30-1 healthy (37% CPU), no GPU operator restarts, no cluster events",
+      "scope": "the camera, watchdog, Nav2, verifier and worker are all containers of the same pod - a pod- or node-level stall explains every observation at once"
+    },
+    "candidates": "node-level CPU/GPU stall at the motion-onset render spike (headless A10G rendering of new scene content), container runtime log-drain block, or a GPU driver hiccup. Not verifier logic: no timed stage blocked, and the frozen components span multiple containers and processes.",
+    "diagnosis_next": "On the next attempt, watch the pod and node live during the armed window (oc adm top pod/node, node dmesg via debug pod). If the stall recurs, capture node metrics at the freeze and consider moving the fixture render to a different A10G node."
+  },
+  "thresholds_changed": false
+}

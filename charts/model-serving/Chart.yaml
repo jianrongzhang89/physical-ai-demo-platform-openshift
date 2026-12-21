@@ -1,7 +1,7 @@
 apiVersion: v2
 name: model-serving
 description: Private SAM3 predictor on OpenShift AI
-version: 0.1.0
+version: 0.2.0
 type: application
 dependencies:
   - name: physical-ai-common

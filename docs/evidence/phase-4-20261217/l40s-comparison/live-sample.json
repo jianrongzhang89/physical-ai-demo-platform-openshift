@@ -1,0 +1,21 @@
+{
+  "scope": "stationary disarmed, fixed 60-second wall window",
+  "start_wall_ns": 1797540895401624928,
+  "end_wall_ns": 1797540955401703187,
+  "hold_samples": 120,
+  "spawn_start": [
+    15.401999493125949,
+    -31.594000000088705
+  ],
+  "spawn_end": [
+    15.401999493125949,
+    -31.594000000088705
+  ],
+  "timing_records": 402,
+  "matched": 402,
+  "matched_per_second": 6.699991261089732,
+  "p95_observer_capture_age_ms": 356.593824,
+  "mean_backend_ms": 123.49953861971993,
+  "timing_passed": true,
+  "capture_epochs": 1
+}

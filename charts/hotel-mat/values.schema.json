@@ -1,0 +1,174 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "routerImage",
+  "bridgeImage",
+  "routerPort",
+  "qualification"
+ ],
+ "definitions": {
+  "image": {
+   "type": "string",
+   "pattern": "^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$"
+  }
+ },
+ "properties": {
+  "physical-ai-common": {
+   "type": "object"
+  },
+  "routerImage": {
+   "$ref": "#/definitions/image"
+  },
+  "bridgeImage": {
+   "$ref": "#/definitions/image"
+  },
+  "probeImage": {
+   "$ref": "#/definitions/image"
+  },
+  "routerPort": {
+   "enum": [
+    17448
+   ]
+  },
+  "qualification": {
+   "type": "boolean"
+  },
+  "fixture": {
+   "type": "boolean"
+  },
+  "guardImage": {
+   "$ref": "#/definitions/image"
+  },
+  "cameraImage": {
+   "$ref": "#/definitions/image"
+  },
+  "viewerImage": {
+   "$ref": "#/definitions/image"
+  },
+  "adapterImage": {
+   "$ref": "#/definitions/image"
+  },
+  "identity": {
+   "type": "object",
+   "required": [
+    "weights_sha256",
+    "container_digest",
+    "schema",
+    "versions"
+   ]
+  },
+  "serving": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "namespace",
+    "service",
+    "clientSecret"
+   ],
+   "properties": {
+    "namespace": {
+     "type": "string",
+     "minLength": 1
+    },
+    "service": {
+     "type": "string",
+     "minLength": 1
+    },
+    "clientSecret": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "trial": {
+   "enum": [
+    "detour",
+    "camera-loss"
+   ]
+  },
+  "perception": {
+   "type": "boolean"
+  },
+  "renderNodeSelector": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "renderTolerations": {
+   "type": "array",
+   "items": {
+    "type": "object"
+   }
+  },
+  "perceptionNodeSelector": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "perceptionTolerations": {
+   "type": "array",
+   "items": {
+    "type": "object"
+   }
+  },
+  "routerNodeSelector": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "string"
+   }
+  },
+  "routerTolerations": {
+   "type": "array",
+   "items": {
+    "type": "object"
+   }
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "qualification": {
+      "const": true
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "probeImage"
+    ],
+    "properties": {
+     "fixture": {
+      "const": false
+     }
+    }
+   }
+  },
+  {
+   "if": {
+    "required": [
+     "fixture"
+    ],
+    "properties": {
+     "fixture": {
+      "const": true
+     }
+    }
+   },
+   "then": {
+    "required": [
+     "guardImage",
+     "cameraImage",
+     "viewerImage",
+     "adapterImage",
+     "serving",
+     "identity"
+    ]
+   }
+  }
+ ]
+}

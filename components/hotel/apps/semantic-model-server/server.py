@@ -302,7 +302,7 @@ def main():
         os.environ.get("MODEL_MANIFEST", "/app/model-manifest.json"),
         os.environ.get("MODEL_DIR", "/models"), "/app/build-identity.json",
         os.environ["RUNTIME_IMAGE_DIGEST"]), daemon=True).start()
-    BoundedServer(("0.0.0.0", 8443), service, tls=tls).serve_forever()
+    BoundedServer(("0.0.0.0", int(os.environ.get("DATA_PORT", "8443"))), service, tls=tls).serve_forever()
 
 
 if __name__ == "__main__":

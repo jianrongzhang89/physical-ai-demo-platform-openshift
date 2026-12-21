@@ -1,0 +1,48 @@
+{{- if and .Values.fixture .Values.perception }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "physical-ai.name" . }}-perception
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "physical-ai.labels" . | nindent 4 }}
+    app.kubernetes.io/component: perception
+    physical-ai/zenoh-client: "true"
+spec:
+  serviceAccountName: {{ include "physical-ai.name" . }}
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 1800
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  {{- with .Values.perceptionNodeSelector }}
+  nodeSelector: {{ . | toJson }}
+  {{- end }}
+  {{- with .Values.perceptionTolerations }}
+  tolerations: {{ . | toJson }}
+  {{- end }}
+  containers:
+    {{- include "physical-ai.zenohBridge" (dict "root" . "role" "perception" "domain" 86) | nindent 4 }}
+    - name: adapter
+      image: {{ .Values.adapterImage | quote }}
+      command: ["/bin/bash", "-ec"]
+      args: ["source /opt/ros/jazzy/setup.bash; exec python3 /opt/semantic-perception/sam3_ros_node.py --ros-args -p backend:=http -p robot_id:=robot_1 -p stream_id:=camera/color"]
+      securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+      env:
+        - {name: ROS_DOMAIN_ID, value: "86"}
+        - {name: CYCLONEDDS_URI, value: "file:///config/cyclonedds.xml"}
+        - {name: SEMANTIC_BACKEND, value: http}
+        - {name: SEMANTIC_ENDPOINT, value: {{ printf "https://%s.%s.%s:8443" .Values.serving.service .Values.serving.namespace "svc" | quote }}}
+        - {name: SEMANTIC_TLS_CA, value: /tls/server-ca.crt}
+        - {name: SEMANTIC_TLS_CERT, value: /tls/client.crt}
+        - {name: SEMANTIC_TLS_KEY, value: /tls/client.key}
+        - {name: SEMANTIC_DEPLOYMENT_IDENTITY, value: /config/identity.json}
+        - {name: SEMANTIC_REQUIRE_CAPTURE_TRACE, value: "1"}
+        - {name: SEMANTIC_CLOCK_UNCERTAINTY_MS, value: "2"}
+        - {name: SEMANTIC_MAX_WORK_WAIT_MS, value: "60"}
+        - {name: SEMANTIC_STATUS_FILE, value: /tmp/semantic-status.json}
+      resources: {requests: {cpu: "1", memory: 1Gi}, limits: {cpu: "2", memory: 2Gi}}
+      volumeMounts: [{name: config, mountPath: /config, readOnly: true}, {name: tls, mountPath: /tls, readOnly: true}]
+  volumes:
+    - {name: config, configMap: {name: {{ include "physical-ai.name" . }}}}
+    - {name: tls, secret: {secretName: {{ .Values.serving.clientSecret }}, defaultMode: 0440}}
+{{- end }}

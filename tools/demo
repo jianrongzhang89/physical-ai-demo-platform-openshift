@@ -15,6 +15,7 @@ from tempfile import TemporaryDirectory
 try:
     import yaml
     import builds
+    import patrol
 except ImportError:
     sys.exit("Install the Python dependencies from requirements.txt first")
 
@@ -72,6 +73,13 @@ def render(args):
                 or json.loads((release.parent / "serving-identity.json").read_text()) != expected):
             raise ValueError("serving release identity mismatch")
         allowed = {"clientNamespace", "checkpointClaim", "tlsSecret", "nodeSelector", "tolerations"}
+    elif args.target == "hotel-patrol":
+        images = mapping(release.parent / "images.yaml")
+        identity = json.loads((release.parent / "serving-identity.json").read_text())
+        if (values != {"image": pinned(images["hotel-patrol"]), "adapterImage": pinned(images["sam3-adapter"])}
+                or identity != builds.identity(pinned(images["sam3-server"]))):
+            raise ValueError("hotel release images or serving identity mismatch")
+        allowed = {"serving", "resources", "nodeSelector", "tolerations", "renderThreads"}
     else:
         if set(values) != {"image"}:
             raise ValueError(f"{release} must contain only the release image")
@@ -94,6 +102,8 @@ def render(args):
         chart = str(charts / args.target)
         run("helm", "dependency", "build", chart, "--skip-refresh")
         flags = ["--namespace", args.namespace, "-f", str(release), "-f", str(site)]
+        if args.target == "hotel-patrol":
+            flags += ["--set-file", "identityJSON=" + str(release.parent / "serving-identity.json")]
         run("helm", "lint", "--strict", chart, *flags)
         result = run("helm", "template", args.name, chart, *flags)
 
@@ -105,6 +115,12 @@ def render(args):
         return result
     pods = [doc["spec"]["template"]["spec"] for doc in yaml.safe_load_all(result)
             if doc and doc["kind"] == "Deployment"]
+    if args.target == "hotel-patrol":
+        if (len(pods) != 1 or pods[0].get("initContainers") or
+                {c["name"]: c["image"] for c in pods[0]["containers"]} != {
+                    "hotel-nav2-rmf": image, "sam3-serving-client": values["adapterImage"]}):
+            raise ValueError("hotel patrol workload image mismatch")
+        return result
     if not pods or any(c["image"] != image for pod in pods
                        for c in pod["containers"] + pod.get("initContainers", [])):
         raise ValueError("expected smoke Deployment using only the pinned release image")
@@ -117,7 +133,8 @@ def main():
     assets = commands.add_parser("assets")
     assets.add_argument("action", choices=["verify"])
     build = commands.add_parser("build", help="build a locked context with Podman or OpenShift")
-    build.add_argument("target", choices=["smoke", "phase2", *builds.TARGETS])
+    build.add_argument("target", choices=["smoke", "phase2", "transport", *builds.TARGETS, *builds.TRANSPORT, *builds.MAT, *builds.WAREHOUSE])
+    build.add_argument("--parent-release", type=Path, help="Phase 3 release containing the qualified mat parent (images.yaml)")
     build.add_argument("--project", help="OpenShift binary build project and integrated registry")
     build.add_argument("--registry", help="publish verified Podman or OpenShift images to registry/project")
     build.add_argument("--output", type=Path, help="new directory for published release evidence")
@@ -130,13 +147,25 @@ def main():
         sub.add_argument("--release", default=os.getenv("DEMO_RELEASE", ROOT / "releases/reference"))
         if name == "doctor":
             sub.add_argument("--build", action="store_true", help="also check the Podman connection")
-        sub.add_argument("target", nargs="?", default="smoke", choices=["smoke", "model-serving"])
+        sub.add_argument("target", nargs="?", default="smoke", choices=["smoke", "model-serving", "hotel-patrol"])
         if name == "render":
             sub.add_argument("--namespace", required=True)
             sub.add_argument("--name", required=True)
         else:
             sub.set_defaults(namespace="demo-check", name="preflight")
+    for name in patrol.ACTIONS:
+        sub = commands.add_parser(name, help=patrol.ACTIONS[name])
+        sub.add_argument("target", choices=["hotel-patrol"])
+        sub.add_argument("--namespace", required=True)
+        sub.add_argument("--name", required=True)
+        sub.add_argument("--site", default=os.getenv("DEMO_SITE", ROOT / "sites/example"))
+        sub.add_argument("--release", default=os.getenv("DEMO_RELEASE", ROOT / "releases/reference"))
+        if name in ("preflight", "run", "collect"):
+            sub.add_argument("--output", required=True, type=Path, help="new local evidence directory")
     args = parser.parse_args()
+    if args.command in patrol.ACTIONS:
+        patrol.manage(args, render(args), ROOT)
+        return
     if args.command == "build":
         builds.build(args, mapping, local, verify_files, pinned)
         return

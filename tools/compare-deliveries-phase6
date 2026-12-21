@@ -1,0 +1,96 @@
+#!/bin/bash
+# Phase 6: repeat the four deliveries with the reproduced candidate, then
+# restore the previous release (v1) and verify its identity on a new run.
+set -euo pipefail
+export PATH="$PWD/.venv/bin:$PATH"
+
+OUTPUT=out/phase6/comparison
+VALUES=out/phase5/deck-values.yaml
+mkdir -p "$OUTPUT"
+
+run_delivery() {
+    local version=$1 payload=$2 folder=$3
+    local release="mission-$(date +%s)-$RANDOM"
+    local merged="/tmp/wh6-values-$folder.yaml"
+
+    echo "[$folder] starting $release..."
+
+    python3 -c "
+import yaml
+v = yaml.safe_load(open('$VALUES'))
+v['version'] = '$version'
+v['payload'] = $payload
+yaml.safe_dump(v, open('$merged', 'w'))
+"
+
+    local tmp=$(mktemp -d)
+    cp -R charts "$tmp/charts"
+    rm -rf "$tmp"/charts/*/[Cc]harts 2>/dev/null || true
+    helm dependency build "$tmp/charts/warehouse-deck" --skip-refresh >/dev/null 2>&1
+    helm install "$release" "$tmp/charts/warehouse-deck" -n warehouse-energy \
+        -f "$merged" --timeout 3m
+    rm -rf "$tmp"
+
+    echo "[$folder] waiting for completion..."
+    local start=$SECONDS
+    while [ $((SECONDS - start)) -lt 600 ]; do
+        if oc -n warehouse-energy exec "$release-gazebo" -c runtime -- \
+            test -f /work/complete 2>/dev/null; then
+            echo "[$folder] COMPLETE (${SECONDS}s)"
+            break
+        fi
+        local phase=$(oc -n warehouse-energy get pod "$release-gazebo" \
+            -o jsonpath='{.status.phase}' 2>/dev/null || echo "gone")
+        if [ "$phase" != "Running" ]; then
+            echo "[$folder] FAILED (pod phase: $phase)"
+            mkdir -p "$OUTPUT/$folder/pods"
+            for p in $(oc -n warehouse-energy get pods -l app.kubernetes.io/instance="$release" -o name 2>/dev/null); do
+                local pname=${p#pod/}
+                for c in runtime bridge; do
+                    oc -n warehouse-energy logs "$pname" -c "$c" --tail=50 \
+                        > "$OUTPUT/$folder/pods/$pname-$c.log" 2>/dev/null || true
+                done
+            done
+            helm uninstall "$release" -n warehouse-energy --wait 2>/dev/null || true
+            return 1
+        fi
+        sleep 10
+    done
+
+    mkdir -p "$OUTPUT/$folder"
+    oc -n warehouse-energy cp -c runtime "$release-gazebo:/work/run/." \
+        "$OUTPUT/$folder" --retries=2 2>/dev/null
+
+    mkdir -p "$OUTPUT/$folder/pods"
+    for role in rmf nav2; do
+        for name in schedule dispatcher planner lifecycle; do
+            oc -n warehouse-energy exec "$release-$role" -c runtime -- \
+                cat "/work/run/$name.log" 2>/dev/null \
+                > "$OUTPUT/$folder/pods/$role-$name.log" || true
+        done
+    done
+
+    helm uninstall "$release" -n warehouse-energy --wait 2>/dev/null
+    echo "[$folder] done"
+}
+
+# The four deliveries with the reproduced candidate (bit-identical to v3)
+run_delivery v1 0.0 p0-v1
+run_delivery v3 0.0 p0-v3
+run_delivery v1 0.5 p1-v1
+run_delivery v3 0.5 p1-v3
+
+# Restore the previous release (v1) and verify its identity on a new run
+run_delivery v1 0.0 rollback-v1
+
+echo ""
+echo "=== All deliveries complete ==="
+for f in "$OUTPUT"/*/outcome.json; do
+    python3 -c "
+import json
+o = json.load(open('$f'))
+import os
+d = os.path.dirname('$f').split('/')[-1]
+print(f'{d}: side={o[\"side\"]} bay_s={o[\"bay_s\"]:.3f} delivery_s={o[\"delivery_s\"]:.3f}')
+" 2>/dev/null || echo "MISSING: $f"
+done

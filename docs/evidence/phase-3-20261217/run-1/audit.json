@@ -1,0 +1,13 @@
+{
+  "status": "PASS",
+  "task_id": "patrol.dispatch-d2d6977f4c",
+  "metrics": {
+    "semantic_plans_after_return_to_l1": 37,
+    "final_height_m": 0.010006722451130783,
+    "final_spawn_distance_m": 0.01841337980539828,
+    "minimum_physical_mat_clearance_m": 0.6637798064238427,
+    "maximum_cabin_support_gap_m": 0.010008605210166444,
+    "maximum_fleet_position_error_m": 0.36523884723645195
+  },
+  "errors": []
+}

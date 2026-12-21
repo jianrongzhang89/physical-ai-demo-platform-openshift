@@ -6,7 +6,7 @@ import yaml
 from builds import ROOT, sha
 
 paths = subprocess.check_output(
-    ["git", "ls-files", "-z", "--", "components/hotel", "images/*/Containerfile", "images/smoke"],
+    ["git", "ls-files", "-z", "--", "components/hotel", "components/mat", "components/warehouse", "images/*/Containerfile", "images/smoke"],
     cwd=ROOT, text=True).split("\0")
 entries = {}
 for name in sorted(filter(None, paths)):

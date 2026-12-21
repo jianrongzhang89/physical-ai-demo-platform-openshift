@@ -1,0 +1,4 @@
+serving:
+  namespace: demo-serving
+  service: sam3-model-serving-tls
+  clientSecret: sam3-model-serving-client

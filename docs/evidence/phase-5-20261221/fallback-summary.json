@@ -1,0 +1,22 @@
+{
+  "result": "passed",
+  "trial": "forced-fallback",
+  "date": "2026-12-21",
+  "method": "Scaled the v3 KServe predictor to 0 replicas, ran the v3 empty-payload delivery; the mission client fell back to the programmed rule.",
+  "outcome": {
+    "side": "right (shared lane)",
+    "bay_s": 68.848,
+    "delivery_s": 199.130
+  },
+  "decisions": {
+    "aisle": {"mode": "fallback", "selected": "direct"},
+    "bay": {"mode": "fallback"}
+  },
+  "comparison_to_served": {
+    "served_side": "left (transfer deck)",
+    "served_bay_s": 48.598,
+    "ai_saving_s": 20.250,
+    "note": "The fallback cannot count as a successful AI comparison: mode=fallback in both decisions, and the path reverts to the slower shared lane."
+  },
+  "v3_restored": "Ready=True after scaling back to 1 replica"
+}

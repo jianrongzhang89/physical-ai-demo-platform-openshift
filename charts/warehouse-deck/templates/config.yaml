@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  {{- include "physical-ai.metadata" . | nindent 2 }}
+data:
+  cyclonedds.xml: |-
+{{ .Files.Get "files/cyclonedds.xml" | indent 4 }}
+  router.json5: |-
+    {
+      mode: "router",
+      listen: {
+        endpoints: ["tcp/0.0.0.0:{{ .Values.routerPort }}"]
+      },
+      scouting: {
+        multicast: { enabled: false },
+        gossip: { enabled: true }
+      }
+    }
+  gazebo.json5: |-
+    {
+      mode: "client",
+      plugins: {
+        ros2dds: {
+          domain: 84,
+          allow: {
+            publishers: ["^/mission/state$", "^/mission/rmf/command$", "^/mission/nav2/command$"],
+            subscribers: ["^/mission/rmf/result$", "^/mission/rmf/status$", "^/mission/nav2/result$", "^/mission/nav2/status$"]
+          }
+        }
+      },
+      connect: { endpoints: ["tcp/{{ .Release.Name }}-router:{{ .Values.routerPort }}"], exit_on_failure: false, timeout_ms: -1 },
+      scouting: { multicast: { enabled: false } }
+    }
+  rmf.json5: |-
+    {
+      mode: "client",
+      plugins: {
+        ros2dds: {
+          domain: 85,
+          allow: {
+            publishers: ["^/mission/rmf/result$", "^/mission/rmf/status$"],
+            subscribers: ["^/mission/state$", "^/mission/rmf/command$"]
+          }
+        }
+      },
+      connect: { endpoints: ["tcp/{{ .Release.Name }}-router:{{ .Values.routerPort }}"], exit_on_failure: false, timeout_ms: -1 },
+      scouting: { multicast: { enabled: false } }
+    }
+  nav2.json5: |-
+    {
+      mode: "client",
+      plugins: {
+        ros2dds: {
+          domain: 86,
+          allow: {
+            publishers: ["^/mission/nav2/result$", "^/mission/nav2/status$"],
+            subscribers: ["^/mission/state$", "^/mission/nav2/command$"]
+          }
+        }
+      },
+      connect: { endpoints: ["tcp/{{ .Release.Name }}-router:{{ .Values.routerPort }}"], exit_on_failure: false, timeout_ms: -1 },
+      scouting: { multicast: { enabled: false } }
+    }
+  identities.json: |-
+{{ .Values.identities | indent 4 }}

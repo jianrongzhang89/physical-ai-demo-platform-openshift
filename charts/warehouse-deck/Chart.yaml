@@ -1,0 +1,9 @@
+apiVersion: v2
+name: warehouse-deck
+description: "One isolated warehouse delivery - fresh Gazebo, RMF, Nav2 and Zenoh router pods per release."
+type: application
+version: 0.1.0
+dependencies:
+- name: physical-ai-common
+  version: 0.1.0
+  repository: file://../physical-ai-common

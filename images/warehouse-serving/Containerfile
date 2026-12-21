@@ -1,0 +1,14 @@
+ARG BASE
+FROM ${BASE}
+# warehouse-serving: the pinned PyTorch runtime plus the immutable mission
+# serving code. The identity.json (release-specific: model/preprocessing
+# digests, registry URI, version) is mounted at deploy time next to the
+# entrypoint; the checkpoint is restored to site-owned storage and mounted
+# read-only at /mnt/mission. serve.py verifies both digests at startup and
+# refuses to serve on any mismatch.
+USER 0
+COPY serving /opt/mission-serving
+ENV PYTHONDONTWRITEBYTECODE=1
+USER 1001
+WORKDIR /opt/mission-serving
+CMD []

@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Stage the local camera writers before starting the remote perception client. Never release the operator gate."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import subprocess as sp
+import tempfile
+import time
+
+import yaml
+from builds import ROOT
+
+parser = argparse.ArgumentParser(description=__doc__)
+for key in ('name','namespace','values','site'):
+    parser.add_argument('--'+key, required=True)
+parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--trial', choices=['detour','camera-loss'], default='detour')
+a = parser.parse_args()
+values = yaml.safe_load(Path(a.values).read_text())
+site = yaml.safe_load(Path(a.site).read_text())
+if set(site) - {'serving','renderNodeSelector','renderTolerations',
+                'perceptionNodeSelector','perceptionTolerations',
+                'routerNodeSelector','routerTolerations'} or values.get('fixture') is not True:
+    raise SystemExit('expected mat release values and a serving/placement-only site file')
+a.output.mkdir(parents=True,exist_ok=False)
+oc = ['oc','-n',a.namespace]; selector = 'app.kubernetes.io/instance='+a.name
+def pods():
+    return json.loads(sp.check_output(oc+['get','pod','-l',selector,'-o','json']))['items']
+def container(pod, name, *cmd):
+    return oc+['exec',pod,'-c',name,'--',*cmd]
+def wait_json(pod, name, file, predicate, timeout):
+    until=time.monotonic()+timeout
+    while time.monotonic()<until:
+        p=sp.run(container(pod,name,'cat',file),capture_output=True)
+        if p.returncode==0:
+            row=json.loads(p.stdout)
+            if predicate(row):return row
+        time.sleep(2)
+    raise RuntimeError('timed out waiting for '+file)
+def save(name, data):
+    (a.output/name).write_text(json.dumps(data,indent=2)+'\n')
+
+with tempfile.TemporaryDirectory() as tmp:
+    charts=Path(tmp)/'charts'; shutil.copytree(ROOT/'charts',charts,ignore=shutil.ignore_patterns('charts'))
+    chart=str(charts/'hotel-mat'); sp.run(['helm','dependency','build',chart,'--skip-refresh'],check=True)
+    args=[a.name,chart,'-n',a.namespace,'-f',a.values,'-f',a.site,'--set','trial='+a.trial,'--atomic','--timeout','4m']
+    sp.run(['helm','install',*args,'--set','perception=false'],check=True)
+    try:
+        fix,=[p for p in pods() if p['metadata']['labels']['app.kubernetes.io/component']=='fixture']
+        pod=fix['metadata']['name']; uid=fix['metadata']['uid']
+        wait_json(pod,'guard','/tmp/phase5-sam3-shared/status.json',lambda s:s['camera']['count']>=5 and s['leases']['camera'],150)
+        sp.run(['helm','upgrade',*args,'--set','perception=true'],check=True)
+        live=pods(); save('pods.json',live)
+        by_role={p['metadata']['labels']['app.kubernetes.io/component']:p for p in live}
+        assert by_role['fixture']['metadata']['uid']==uid
+        for p in live:
+            spec={c['name']:c['image'].split('@')[1] for c in p['spec']['containers']}
+            running={c['name']:c['imageID'].split('@')[-1] for c in p['status']['containerStatuses'] if c['ready']}
+            if running!=spec:raise RuntimeError('unexpected image or unready container in '+p['metadata']['name'])
+        adapter=by_role['perception']['metadata']['name']
+        save('adapter.json',wait_json(adapter,'adapter','/tmp/semantic-status.json',lambda s:s['ready'] and s['deployment_identity']==values['identity'],120))
+        gate=wait_json(pod,'guard','/tmp/phase5-native-results/operator-ready.json',lambda s:s['phase']=='waiting_for_operator' and s['token']==uid,180)
+        save('operator-ready.json',gate)
+        graph=sp.check_output(container(pod,'camera','bash','-c','export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp; source /opt/ros/jazzy/setup.bash; ros2 topic info --no-daemon --spin-time 3 /robot_1/camera/capture_trace -v'),text=True)
+        (a.output/'capture-source.txt').write_text(graph)
+        pub=graph.partition('Subscription count:')[0].splitlines()
+        if 'Publisher count: 1' not in pub or [x for x in pub if x.startswith('Node name:')]!=['Node name: phase5_camera_bridge']:
+            raise RuntimeError('expected exactly one sensor-side capture authority')
+        c=oc+['exec','-i',pod,'-c','guard','--','bash','-c','source /opt/ros/jazzy/setup.bash; exec python3 -']
+        with (ROOT/'scenarios/hotel-mat/preflight.py').open() as src, (a.output/'stationary.json').open('w') as dst:
+            # The preflight polls up to 150 s for the semantic warm-up
+            # (costmap cells and populated worker leases); the exec timeout
+            # must exceed that window.
+            sp.run(c,stdin=src,stdout=dst,check=True,timeout=170)
+        print('Waiting for operator in '+pod)
+    except BaseException:
+        for p in pods():
+            for c in p['spec']['containers']:
+                with (a.output/(p['metadata']['name']+'-'+c['name']+'.log')).open('w') as log:
+                    sp.run(oc+['logs',p['metadata']['name'],'-c',c['name'],'--tail=200'],stdout=log,stderr=log)
+        sp.run(['helm','uninstall',a.name,'-n',a.namespace,'--wait'],check=True)
+        raise

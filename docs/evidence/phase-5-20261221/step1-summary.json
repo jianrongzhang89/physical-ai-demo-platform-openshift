@@ -1,0 +1,31 @@
+{
+  "step": "1-checkpoint-restore",
+  "date": "2026-12-21",
+  "result": "passed",
+  "summary": "Both warehouse reference artifacts extracted from the running research predictors, hash-verified against the release evidence, and restored to site-owned storage.",
+  "artifacts": {
+    "v1.pt": {
+      "sha256": "6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897",
+      "size_bytes": 44943173,
+      "source": "warehouse-energy/warehouse-mission-v1-predictor /mnt/mission/v1.pt",
+      "release_evidence": "research docs/validation/warehouse-energy/mission-learning/v1/release.json (files.v1.pt)"
+    },
+    "v3.pt": {
+      "sha256": "03ee97eea27f9bd3b00af806e758e17b5fa70b3fbc1ddd247ee71c655bd6e621",
+      "size_bytes": 44943365,
+      "source": "warehouse-energy/warehouse-mission-v3-predictor /mnt/mission/v1.pt (filename quirk per Phase 0 review: content is v3)",
+      "release_evidence": "research docs/validation/warehouse-energy/mission-learning/v3/release.json (files.v3.pt)"
+    }
+  },
+  "site_storage": {
+    "claim": "zhang-test/warehouse-checkpoints",
+    "storageclass": "gp3-csi",
+    "size": "1Gi",
+    "volume": "pvc-2ebb9d5d-1ee3-4007-a3b4-89d0255dfd8f"
+  },
+  "notes": [
+    "The v3 serving loads only v3.pt (MissionModel state_dict + bounds); the composite fit.json/vision.pt/telemetry.pt are training/evaluation artifacts, not required at serving time (verified from serve.py + the live predictor's mounts).",
+    "The v1 calibration.json is an evaluation artifact; serve.py verifies only the checkpoint and model.py digests.",
+    "The PyTorch base (registry.redhat.io/rhoai/odh-pipeline-runtime-pytorch-cuda-py312-rhel9@sha256:f35ce6ca...) is pullable on this cluster - the v1/v2/v3 predictors run it; the build-time entitlement is confirmed for deployed pods, and will be validated for OpenShift builds in step 2."
+  ]
+}

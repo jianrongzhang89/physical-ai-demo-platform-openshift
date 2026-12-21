@@ -1,0 +1,7 @@
+routerPort: 17448
+qualification: false
+fixture: false
+perception: false
+trial: detour
+renderNodeSelector: {}
+renderTolerations: []

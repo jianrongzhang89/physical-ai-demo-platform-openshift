@@ -1,0 +1,12 @@
+{
+  "result": "incomplete_fixture_timeout",
+  "navigation": "Nav2 goal succeeded",
+  "navigation_seconds": 70.580409837,
+  "scope": "Nav2 begin-to-success window only",
+  "records": 510,
+  "matched": 510,
+  "results_per_second": 7.22580105694775,
+  "p95_capture_age_ms": 494.647386,
+  "physical_trace_available": false,
+  "overall_passed": false
+}

@@ -1,0 +1,15 @@
+{
+ "passed": true,
+ "goal_xy": [
+  19.4008,
+  -31.594
+ ],
+ "physical_xy": [
+  19.337508065198055,
+  -31.535164778232975
+ ],
+ "distance_m": 0.08641442201015347,
+ "tolerance_m": 0.2,
+ "stationary": true,
+ "clear_of_far_edge": true
+}

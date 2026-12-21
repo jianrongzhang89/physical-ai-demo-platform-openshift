@@ -13,6 +13,9 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("robotics-base", "hotel-patrol", "sam3-adapter", "sam3-server")
+TRANSPORT = ("zenoh-router", "zenoh-bridge")
+MAT = ("mat-camera", "mat-viewer", "mat-guard")
+WAREHOUSE = ("warehouse-worker", "warehouse-serving", "warehouse-training")
 APPS = ROOT / "components/hotel/apps"
 
 
@@ -77,6 +80,9 @@ def openshift(name, context, base, project, tag):
     execute(oc + ["create", "-f", "-"], input=json.dumps(spec))
     build = execute(oc + ["start-build", config, "--from-dir=" + str(context), "-o", "name"])
     subprocess.run(oc + ["logs", "-f", build, "--pod-running-timeout=15m"], check=True)
+    phase = execute(oc + ["get", build, "-o", "jsonpath={.status.phase}"])
+    if phase in {"Failed", "Error", "Cancelled"}:
+        raise ValueError(f"{build} ended in {phase}; inspect the build log")
     subprocess.run(oc + ["wait", "--for=jsonpath={.status.phase}=Complete", build,
                          "--timeout=10m"], check=True)
     digest = execute(oc + ["get", build, "-o", "jsonpath={.status.output.to.imageDigest}"])
@@ -162,7 +168,7 @@ def build(args, mapping, local, verify_files, pinned):
     plan = mapping(ROOT / "images/build.yaml")
     bases = mapping(ROOT / "images/bases.lock.yaml")
     locked = verify_files("images/inputs.lock.yaml", "build input")
-    if plan["version"] != 1 or set(plan["targets"]) != {"smoke", *TARGETS}:
+    if plan["version"] != 1 or set(plan["targets"]) != {"smoke", *TARGETS, *TRANSPORT, *MAT, *WAREHOUSE}:
         raise ValueError("unexpected version or targets in images/build.yaml")
     if bool(args.project or args.registry) != bool(args.output):
         raise ValueError("publication needs --output and either --registry or --project")
@@ -175,16 +181,29 @@ def build(args, mapping, local, verify_files, pinned):
     tag = uuid.uuid4().hex[:12]
     images, checks = {}, {}
     order = []
+    parents = {}
+    if args.target in MAT or args.target == "warehouse-worker":
+        if not args.parent_release:
+            raise ValueError("mat targets require --parent-release with the qualified Phase 3 digest")
+        target = plan['targets'][args.target]
+        key = target['buildArgs']['BASE']
+        parent = pinned(mapping(args.parent_release / 'images.yaml').get(key))
+        if parent.split('@')[1] != target['parentDigest']:
+            raise ValueError('mat parent differs from the qualified Phase 3 digest')
+        parents[key] = parent
+    elif getattr(args, 'parent_release', None):
+        raise ValueError('--parent-release is for mat targets')
 
     def include(name, stack):
         if name in stack:
             raise ValueError(f"build dependency cycle at {name}")
         if name not in order:
             for parent in plan["targets"][name]["parents"]:
-                include(parent, stack + [name])
+                if parent not in parents:
+                    include(parent, stack + [name])
             order.append(name)
 
-    for root in (TARGETS if args.target == "phase2" else [args.target]):
+    for root in (TARGETS if args.target == "phase2" else TRANSPORT if args.target == "transport" else [args.target]):
         include(root, [])
     for name in order:
         target = plan["targets"][name]
@@ -195,7 +214,7 @@ def build(args, mapping, local, verify_files, pinned):
         key = target["buildArgs"]["BASE"]
         if target["parents"] != ([key] if key in TARGETS else []):
             raise ValueError(f"inconsistent parent for {name}")
-        base = images[key] if key in TARGETS else pinned(bases[key])
+        base = parents[key] if key in parents else images[key] if key in TARGETS else pinned(bases[key])
         files = [local(path) for path in locked if context in local(path).parents]
         if not files or target["recipe"] not in locked:
             raise ValueError(f"unlocked context or recipe for {name}")

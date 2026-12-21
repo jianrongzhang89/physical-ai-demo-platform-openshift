@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Qualify two no-motion hotel-mat releases against the same traffic, then uninstall both."""
+import argparse
+import concurrent.futures
+import json
+from pathlib import Path
+import shutil
+import subprocess as sp
+import tempfile
+import uuid
+
+import yaml
+from builds import ROOT
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--namespace',required=True)
+    parser.add_argument('--values',type=Path,required=True,help='routerImage, bridgeImage and probeImage by digest')
+    parser.add_argument('--output',type=Path,required=True)
+    args=parser.parse_args()
+    args.output.mkdir(parents=True,exist_ok=False)
+    oc=['oc','-n',args.namespace]; token=uuid.uuid4().hex[:12]
+    roles=('fixture','perception','navigation')
+    names=['p4-'+token+s for s in ('-a','-b')]
+    probe=(ROOT/'tests/mat_transport_probe.py').read_text()
+    result={'run':token,'namespace':args.namespace,'passed':False,'images':yaml.safe_load(args.values.read_text()),'pods':{},'checks':[]}
+    installed=[]
+    with tempfile.TemporaryDirectory() as temp:
+        charts=Path(temp)/'charts'; shutil.copytree(ROOT/'charts',charts,ignore=shutil.ignore_patterns('charts'))
+        chart=str(charts/'hotel-mat'); sp.run(['helm','dependency','build',chart,'--skip-refresh'],check=True)
+        try:
+            for name in names:
+                sp.run(['helm','install',name,chart,'-n',args.namespace,'-f',str(args.values),'--set','qualification=true','--atomic','--timeout','6m'],check=True)
+                installed.append(name)
+            work=[]
+            for name in names:
+                pods=json.loads(sp.check_output(oc+['get','pods','-l','app.kubernetes.io/instance='+name,'-o','json']))['items']
+                for pod in pods:
+                    role=pod['metadata']['labels']['app.kubernetes.io/component']; pn=pod['metadata']['name']
+                    statuses=pod['status']['containerStatuses']; expected={'router':'routerImage'} if role=='router' else {'probe':'probeImage','bridge':'bridgeImage'}
+                    ids={s['name']:s['imageID'].split('@')[-1] for s in statuses}
+                    result['pods'][pn]={'uid':pod['metadata']['uid'],'images':ids,'ready':{s['name']:s['ready'] for s in statuses}}
+                    if ids!={n:result['images'][key].split('@')[-1] for n,key in expected.items()} or not all(s['ready'] for s in statuses):
+                        raise RuntimeError(f'unready or unexpected image in {pn}: {result["pods"][pn]}')
+                    if role in roles: work.append((name,role,pn))
+            if len(work)!=6 or len(result['pods'])!=8: raise RuntimeError('expected two routers and six bridge endpoints')
+            def run(item):
+                name,role,pn=item
+                p=sp.run(oc+['exec','-i',pn,'-c','probe','--','bash','-c','source /opt/ros/jazzy/setup.bash && exec python3 - "$@"','probe',role,token,name],input=probe,capture_output=True,text=True,timeout=80)
+                (args.output/(pn+'.log')).write_text(p.stdout+p.stderr)
+                try: row=json.loads(p.stdout.strip().splitlines()[-1])
+                except (ValueError,IndexError): row={'release':name,'role':role,'passed':False}
+                return dict(row,exit_code=p.returncode)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool: result['checks']=list(pool.map(run,work))
+            result['passed']=all(c['passed'] and c['exit_code']==0 for c in result['checks'])
+        finally:
+            result['uninstalled']={n:sp.run(['helm','uninstall',n,'-n',args.namespace,'--wait']).returncode==0 for n in reversed(installed)}
+            (args.output/'result.json').write_text(json.dumps(result,indent=2)+'\n')
+    if not result['passed'] or not all(result['uninstalled'].values()): raise SystemExit('transport qualification failed; see '+str(args.output))
+    print(args.output/'result.json')
+
+
+if __name__=='__main__': main()

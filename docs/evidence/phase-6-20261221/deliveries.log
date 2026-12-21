@@ -1,0 +1,67 @@
+[p0-v1] starting mission-1797878088-11583...
+NAME: mission-1797878088-11583
+LAST DEPLOYED: Mon Dec 21 13:34:49 2026
+NAMESPACE: warehouse-energy
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+[p0-v1] waiting for completion...
+[p0-v1] COMPLETE (67s)
+tar: Removing leading `/' from member names
+release "mission-1797878088-11583" uninstalled
+[p0-v1] done
+[p0-v3] starting mission-1797878197-27193...
+NAME: mission-1797878197-27193
+LAST DEPLOYED: Mon Dec 21 13:36:39 2026
+NAMESPACE: warehouse-energy
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+[p0-v3] waiting for completion...
+[p0-v3] COMPLETE (178s)
+tar: Removing leading `/' from member names
+release "mission-1797878197-27193" uninstalled
+[p0-v3] done
+[p1-v1] starting mission-1797878309-3547...
+NAME: mission-1797878309-3547
+LAST DEPLOYED: Mon Dec 21 13:38:30 2026
+NAMESPACE: warehouse-energy
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+[p1-v1] waiting for completion...
+[p1-v1] COMPLETE (288s)
+tar: Removing leading `/' from member names
+release "mission-1797878309-3547" uninstalled
+[p1-v1] done
+[p1-v3] starting mission-1797878424-27763...
+NAME: mission-1797878424-27763
+LAST DEPLOYED: Mon Dec 21 13:40:26 2026
+NAMESPACE: warehouse-energy
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+[p1-v3] waiting for completion...
+[p1-v3] COMPLETE (416s)
+tar: Removing leading `/' from member names
+release "mission-1797878424-27763" uninstalled
+[p1-v3] done
+[rollback-v1] starting mission-1797878547-13845...
+NAME: mission-1797878547-13845
+LAST DEPLOYED: Mon Dec 21 13:42:28 2026
+NAMESPACE: warehouse-energy
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+[rollback-v1] waiting for completion...
+[rollback-v1] COMPLETE (530s)
+tar: Removing leading `/' from member names
+release "mission-1797878547-13845" uninstalled
+[rollback-v1] done
+
+=== All deliveries complete ===
+p0-v1: side=right bay_s=69.528 delivery_s=200.742
+p0-v3: side=left bay_s=48.904 delivery_s=179.234
+p1-v1: side=right bay_s=69.218 delivery_s=199.528
+p1-v3: side=right bay_s=69.126 delivery_s=199.320
+rollback-v1: side=right bay_s=69.268 delivery_s=200.258

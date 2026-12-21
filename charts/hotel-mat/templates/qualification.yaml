@@ -1,0 +1,48 @@
+{{- if .Values.qualification -}}
+{{- $root := . -}}
+{{- range $role, $route := (.Files.Get "files/routes.yaml" | fromYaml) }}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "physical-ai.name" $root }}-{{ $role }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    {{- include "physical-ai.labels" $root | nindent 4 }}
+    physical-ai/zenoh-client: "true"
+    app.kubernetes.io/component: {{ $role }}
+spec:
+  serviceAccountName: {{ include "physical-ai.name" $root }}
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 900
+  securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+  initContainers:
+    - name: wait-router
+      image: {{ $root.Values.probeImage | quote }}
+      command: ["python3", "-c"]
+      args:
+        - |-
+          import socket, time
+          for _ in range(60):
+              try:
+                  socket.create_connection(("{{ include "physical-ai.name" $root }}", {{ $root.Values.routerPort }}), 1).close()
+                  break
+              except OSError: time.sleep(1)
+          else: raise SystemExit("router unavailable")
+      securityContext: &restricted {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  containers:
+    {{- include "physical-ai.zenohBridge" (dict "root" $root "role" $role "domain" $route.domain) | nindent 4 }}
+    - name: probe
+      image: {{ $root.Values.probeImage | quote }}
+      command: ["sleep", "900"]
+      securityContext: *restricted
+      env:
+        - {name: ROS_DOMAIN_ID, value: {{ $route.domain | quote }}}
+        - {name: RMW_IMPLEMENTATION, value: rmw_cyclonedds_cpp}
+        - {name: CYCLONEDDS_URI, value: "file:///config/cyclonedds.xml"}
+        - {name: HOME, value: /tmp}
+      volumeMounts: [{name: config, mountPath: /config, readOnly: true}]
+  volumes: [{name: config, configMap: {name: {{ include "physical-ai.name" $root }}}}]
+{{- end }}
+{{- end }}

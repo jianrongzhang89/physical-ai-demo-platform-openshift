@@ -1,0 +1,1842 @@
+{
+    "apiVersion": "v1",
+    "items": [
+        {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "metadata": {
+                "annotations": {
+                    "checksum/config": "37f8f9f91068babebe9b20ed617d3bf4089216aa589ff1cb3bbccd01ab8dc64c",
+                    "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.130.11.7/23\"],\"mac_address\":\"0a:58:0a:82:0b:07\",\"gateway_ips\":[\"10.130.10.1\"],\"routes\":[{\"dest\":\"10.128.0.0/14\",\"nextHop\":\"10.130.10.1\"},{\"dest\":\"172.30.0.0/16\",\"nextHop\":\"10.130.10.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.130.10.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.130.10.1\"}],\"ip_address\":\"10.130.11.7/23\",\"gateway_ip\":\"10.130.10.1\",\"role\":\"primary\"}}",
+                    "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"ovn-kubernetes\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.130.11.7\"\n    ],\n    \"mac\": \"0a:58:0a:82:0b:07\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+                    "openshift.io/scc": "restricted-v2",
+                    "seccomp.security.alpha.kubernetes.io/pod": "runtime/default",
+                    "security.openshift.io/validated-scc-subject-type": "user"
+                },
+                "creationTimestamp": "2026-12-18T21:07:13Z",
+                "generateName": "mat-demo-hotel-mat-59d76b94b8-",
+                "generation": 1,
+                "labels": {
+                    "app.kubernetes.io/component": "router",
+                    "app.kubernetes.io/instance": "mat-demo",
+                    "app.kubernetes.io/managed-by": "Helm",
+                    "app.kubernetes.io/name": "hotel-mat",
+                    "app.kubernetes.io/part-of": "physical-ai",
+                    "pod-template-hash": "59d76b94b8"
+                },
+                "name": "mat-demo-hotel-mat-59d76b94b8-62qf6",
+                "namespace": "zhang-test",
+                "ownerReferences": [
+                    {
+                        "apiVersion": "apps/v1",
+                        "blockOwnerDeletion": true,
+                        "controller": true,
+                        "kind": "ReplicaSet",
+                        "name": "mat-demo-hotel-mat-59d76b94b8",
+                        "uid": "0fb47256-58af-4adc-bd79-a75a5be41557"
+                    }
+                ],
+                "resourceVersion": "671612270",
+                "uid": "78533dc4-5575-43fe-a4ee-2430b577ba10"
+            },
+            "spec": {
+                "automountServiceAccountToken": false,
+                "containers": [
+                    {
+                        "args": [
+                            "-c",
+                            "/config/router.json"
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-router@sha256:c584780719469837498917e1342125049d7bb7ac05ab89d2fc4efd6831c26f5b",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "router",
+                        "ports": [
+                            {
+                                "containerPort": 17448,
+                                "name": "zenoh",
+                                "protocol": "TCP"
+                            }
+                        ],
+                        "readinessProbe": {
+                            "failureThreshold": 3,
+                            "periodSeconds": 2,
+                            "successThreshold": 1,
+                            "tcpSocket": {
+                                "port": "zenoh"
+                            },
+                            "timeoutSeconds": 1
+                        },
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "readOnlyRootFilesystem": true,
+                            "runAsNonRoot": true,
+                            "runAsUser": 1002370000,
+                            "seccompProfile": {
+                                "type": "RuntimeDefault"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "enableServiceLinks": true,
+                "imagePullSecrets": [
+                    {
+                        "name": "mat-demo-hotel-mat-dockercfg-9zhdj"
+                    }
+                ],
+                "nodeName": "ip-10-0-44-171.ec2.internal",
+                "preemptionPolicy": "PreemptLowerPriority",
+                "priority": 0,
+                "restartPolicy": "Always",
+                "schedulerName": "default-scheduler",
+                "securityContext": {
+                    "fsGroup": 1002370000,
+                    "seLinuxOptions": {
+                        "level": "s0:c49,c9"
+                    },
+                    "seccompProfile": {
+                        "type": "RuntimeDefault"
+                    }
+                },
+                "serviceAccount": "mat-demo-hotel-mat",
+                "serviceAccountName": "mat-demo-hotel-mat",
+                "terminationGracePeriodSeconds": 30,
+                "tolerations": [
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/not-ready",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/unreachable",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "NoSchedule",
+                        "key": "node.kubernetes.io/memory-pressure",
+                        "operator": "Exists"
+                    }
+                ],
+                "volumes": [
+                    {
+                        "configMap": {
+                            "defaultMode": 420,
+                            "name": "mat-demo-hotel-mat"
+                        },
+                        "name": "config"
+                    }
+                ]
+            },
+            "status": {
+                "conditions": [
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:14Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "PodReadyToStartContainers"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:13Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "Initialized"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:14Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "Ready"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:14Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "ContainersReady"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:13Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "PodScheduled"
+                    }
+                ],
+                "containerStatuses": [
+                    {
+                        "allocatedResources": {
+                            "cpu": "100m",
+                            "memory": "128Mi"
+                        },
+                        "containerID": "cri-o://3cd4313d3106b8f553a6db1226625bf4baba551339bb9c325633d788faf69c9a",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-router@sha256:c584780719469837498917e1342125049d7bb7ac05ab89d2fc4efd6831c26f5b",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-router@sha256:c584780719469837498917e1342125049d7bb7ac05ab89d2fc4efd6831c26f5b",
+                        "lastState": {},
+                        "name": "router",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:14Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1002370000
+                                ],
+                                "uid": 1002370000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    }
+                ],
+                "hostIP": "10.0.44.171",
+                "hostIPs": [
+                    {
+                        "ip": "10.0.44.171"
+                    }
+                ],
+                "observedGeneration": 1,
+                "phase": "Running",
+                "podIP": "10.130.11.7",
+                "podIPs": [
+                    {
+                        "ip": "10.130.11.7"
+                    }
+                ],
+                "qosClass": "Burstable",
+                "startTime": "2026-12-18T21:07:13Z"
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "metadata": {
+                "annotations": {
+                    "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.131.7.125/23\"],\"mac_address\":\"0a:58:0a:83:07:7d\",\"gateway_ips\":[\"10.131.6.1\"],\"routes\":[{\"dest\":\"10.128.0.0/14\",\"nextHop\":\"10.131.6.1\"},{\"dest\":\"172.30.0.0/16\",\"nextHop\":\"10.131.6.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.131.6.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.131.6.1\"}],\"ip_address\":\"10.131.7.125/23\",\"gateway_ip\":\"10.131.6.1\",\"role\":\"primary\"}}",
+                    "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"ovn-kubernetes\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.131.7.125\"\n    ],\n    \"mac\": \"0a:58:0a:83:07:7d\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+                    "meta.helm.sh/release-name": "mat-demo",
+                    "meta.helm.sh/release-namespace": "zhang-test",
+                    "openshift.io/scc": "run-as-ray-user",
+                    "seccomp.security.alpha.kubernetes.io/pod": "runtime/default",
+                    "security.openshift.io/validated-scc-subject-type": "user"
+                },
+                "creationTimestamp": "2026-12-18T21:07:13Z",
+                "generation": 1,
+                "labels": {
+                    "app.kubernetes.io/component": "fixture",
+                    "app.kubernetes.io/instance": "mat-demo",
+                    "app.kubernetes.io/managed-by": "Helm",
+                    "app.kubernetes.io/name": "hotel-mat",
+                    "app.kubernetes.io/part-of": "physical-ai",
+                    "physical-ai/zenoh-client": "true"
+                },
+                "name": "mat-demo-hotel-mat-fixture",
+                "namespace": "zhang-test",
+                "resourceVersion": "671613117",
+                "uid": "341b8595-5619-4e4c-84cf-8835e185cbe2"
+            },
+            "spec": {
+                "activeDeadlineSeconds": 1800,
+                "automountServiceAccountToken": false,
+                "containers": [
+                    {
+                        "args": [
+                            "-c",
+                            "/config/fixture.json"
+                        ],
+                        "env": [
+                            {
+                                "name": "ROS_DOMAIN_ID",
+                                "value": "88"
+                            },
+                            {
+                                "name": "ROS_DISTRO",
+                                "value": "jazzy"
+                            },
+                            {
+                                "name": "CYCLONEDDS_URI",
+                                "value": "file:///config/cyclonedds.xml"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "camera-bridge",
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsNonRoot": true,
+                            "runAsUser": 1000,
+                            "seccompProfile": {
+                                "type": "RuntimeDefault"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "-c",
+                            "/config/navigation.json"
+                        ],
+                        "env": [
+                            {
+                                "name": "ROS_DOMAIN_ID",
+                                "value": "85"
+                            },
+                            {
+                                "name": "ROS_DISTRO",
+                                "value": "jazzy"
+                            },
+                            {
+                                "name": "CYCLONEDDS_URI",
+                                "value": "file:///config/cyclonedds.xml"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "navigation-bridge",
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsNonRoot": true,
+                            "runAsUser": 1000,
+                            "seccompProfile": {
+                                "type": "RuntimeDefault"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "env": [
+                            {
+                                "name": "GZ_PARTITION",
+                                "value": "phase5-watchdog-mat-demo-hotel-mat"
+                            },
+                            {
+                                "name": "GZ_IP",
+                                "value": "127.0.0.1"
+                            },
+                            {
+                                "name": "CYCLONEDDS_URI",
+                                "value": "file:///phase5-mat/cyclonedds.xml"
+                            },
+                            {
+                                "name": "RMW_IMPLEMENTATION",
+                                "value": "rmw_cyclonedds_cpp"
+                            },
+                            {
+                                "name": "ROS_DOMAIN_ID",
+                                "value": "85"
+                            },
+                            {
+                                "name": "PHASE5_SERVED_TOPOLOGY",
+                                "value": "1"
+                            },
+                            {
+                                "name": "PHASE5_OPERATOR_DEMO_TOKEN",
+                                "valueFrom": {
+                                    "fieldRef": {
+                                        "apiVersion": "v1",
+                                        "fieldPath": "metadata.uid"
+                                    }
+                                }
+                            },
+                            {
+                                "name": "GZ_SIM_SYSTEM_PLUGIN_PATH",
+                                "value": "/opt/semantic-safety/lib:/usr/lib/x86_64-linux-gnu/gz-sim-8/plugins:/opt/ros/jazzy/opt/gz_sim_vendor/lib/gz-sim-8/plugins"
+                            },
+                            {
+                                "name": "PHASE5_SUITE",
+                                "value": "hotel-guarded"
+                            },
+                            {
+                                "name": "PHASE5_FIXTURE_TIMEOUT_S",
+                                "value": "1200"
+                            },
+                            {
+                                "name": "PHASE5_CONTACT_AUDIT",
+                                "value": "1"
+                            },
+                            {
+                                "name": "PHASE5_CONTROLLER_ENDPOINT_CAPTURE",
+                                "value": "1"
+                            },
+                            {
+                                "name": "PHASE5_CONSOLE_ONLY_SERVER",
+                                "value": "1"
+                            },
+                            {
+                                "name": "PHASE5_SAM3_OBSERVATION",
+                                "value": "1"
+                            },
+                            {
+                                "name": "PHASE6_SEMANTIC_ARM",
+                                "value": "on"
+                            },
+                            {
+                                "name": "PHASE6_GOAL_X",
+                                "value": "19.4008"
+                            },
+                            {
+                                "name": "PHASE6_GOAL_Y",
+                                "value": "-31.594"
+                            },
+                            {
+                                "name": "PHASE6_TF_WITNESS",
+                                "value": "1"
+                            },
+                            {
+                                "name": "PHASE6_LETHAL_EXPERIMENT",
+                                "value": "1"
+                            },
+                            {
+                                "name": "PHASE5_REAR_CASTERS",
+                                "value": "1"
+                            },
+                            {
+                                "name": "PHASE5_PHYSICS_STEP",
+                                "value": "0.002"
+                            },
+                            {
+                                "name": "PHASE5_LIDAR_RANGE",
+                                "value": "12.0"
+                            },
+                            {
+                                "name": "PHASE5_ODOM_FREQUENCY",
+                                "value": "200.0"
+                            },
+                            {
+                                "name": "PHASE5_HEADLESS_RENDERING",
+                                "value": "1"
+                            },
+                            {
+                                "name": "NVIDIA_DRIVER_CAPABILITIES",
+                                "value": "all"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "guard",
+                        "resources": {
+                            "limits": {
+                                "cpu": "8",
+                                "memory": "5Gi",
+                                "nvidia.com/gpu": "1"
+                            },
+                            "requests": {
+                                "cpu": "2",
+                                "memory": "1Gi",
+                                "nvidia.com/gpu": "1"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsUser": 1000
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/tmp/phase5-sam3-shared",
+                                "name": "shared"
+                            },
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "env": [
+                            {
+                                "name": "GZ_PARTITION",
+                                "value": "phase5-watchdog-mat-demo-hotel-mat"
+                            },
+                            {
+                                "name": "CYCLONEDDS_URI",
+                                "value": "file:///phase5-mat/cyclonedds.xml"
+                            },
+                            {
+                                "name": "ROS_DOMAIN_ID",
+                                "value": "88"
+                            },
+                            {
+                                "name": "SEMANTIC_CAMERA_SUBSCRIPTION_DEPTH",
+                                "value": "20"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-camera@sha256:4a7720e696773cccae63a107357bd782c2e1d042ca9bf1328c872594359a4d2b",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "camera",
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "250m",
+                                "memory": "512Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsUser": 1000
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "env": [
+                            {
+                                "name": "GZ_PARTITION",
+                                "value": "phase5-watchdog-mat-demo-hotel-mat"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-viewer@sha256:f0f5680d447267cf861457ef66766a98fdf5adbaa3c9b76b6c1508cada14edce",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "viewer",
+                        "resources": {
+                            "limits": {
+                                "cpu": "3",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "1",
+                                "memory": "512Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsUser": 1000
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File"
+                    },
+                    {
+                        "args": [
+                            "source /opt/ros/jazzy/setup.bash; exec python3 /opt/semantic-safety/src/phase6_label_relay.py --shared-dir /tmp/phase5-sam3-shared"
+                        ],
+                        "command": [
+                            "/bin/bash",
+                            "-ec"
+                        ],
+                        "env": [
+                            {
+                                "name": "GZ_PARTITION",
+                                "value": "phase5-watchdog-mat-demo-hotel-mat"
+                            },
+                            {
+                                "name": "GZ_IP",
+                                "value": "127.0.0.1"
+                            },
+                            {
+                                "name": "CYCLONEDDS_URI",
+                                "value": "file:///phase5-mat/cyclonedds.xml"
+                            },
+                            {
+                                "name": "RMW_IMPLEMENTATION",
+                                "value": "rmw_cyclonedds_cpp"
+                            },
+                            {
+                                "name": "PHASE5_SERVED_TOPOLOGY",
+                                "value": "1"
+                            },
+                            {
+                                "name": "ROS_DOMAIN_ID",
+                                "value": "88"
+                            },
+                            {
+                                "name": "HOME",
+                                "value": "/tmp"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "label-relay",
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsUser": 1000
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true
+                            },
+                            {
+                                "mountPath": "/tmp/phase5-sam3-shared",
+                                "name": "shared"
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "source /opt/ros/jazzy/setup.bash; exec python3 /opt/semantic-safety/src/phase6_tf_witness.py "
+                        ],
+                        "command": [
+                            "/bin/bash",
+                            "-ec"
+                        ],
+                        "env": [
+                            {
+                                "name": "GZ_PARTITION",
+                                "value": "phase5-watchdog-mat-demo-hotel-mat"
+                            },
+                            {
+                                "name": "GZ_IP",
+                                "value": "127.0.0.1"
+                            },
+                            {
+                                "name": "CYCLONEDDS_URI",
+                                "value": "file:///phase5-mat/cyclonedds.xml"
+                            },
+                            {
+                                "name": "RMW_IMPLEMENTATION",
+                                "value": "rmw_cyclonedds_cpp"
+                            },
+                            {
+                                "name": "PHASE5_SERVED_TOPOLOGY",
+                                "value": "1"
+                            },
+                            {
+                                "name": "ROS_DOMAIN_ID",
+                                "value": "85"
+                            },
+                            {
+                                "name": "HOME",
+                                "value": "/tmp"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "tf-witness",
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsUser": 1000
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true
+                            },
+                            {
+                                "mountPath": "/tmp/phase5-sam3-shared",
+                                "name": "shared"
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "source /opt/ros/jazzy/setup.bash; exec python3 /opt/semantic-safety/src/sam3_observer_worker.py --shared-dir /tmp/phase5-sam3-shared"
+                        ],
+                        "command": [
+                            "/bin/bash",
+                            "-ec"
+                        ],
+                        "env": [
+                            {
+                                "name": "GZ_PARTITION",
+                                "value": "phase5-watchdog-mat-demo-hotel-mat"
+                            },
+                            {
+                                "name": "GZ_IP",
+                                "value": "127.0.0.1"
+                            },
+                            {
+                                "name": "CYCLONEDDS_URI",
+                                "value": "file:///phase5-mat/cyclonedds.xml"
+                            },
+                            {
+                                "name": "RMW_IMPLEMENTATION",
+                                "value": "rmw_cyclonedds_cpp"
+                            },
+                            {
+                                "name": "PHASE5_SERVED_TOPOLOGY",
+                                "value": "1"
+                            },
+                            {
+                                "name": "ROS_DOMAIN_ID",
+                                "value": "88"
+                            },
+                            {
+                                "name": "HOME",
+                                "value": "/tmp"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "observer",
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "500m",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsUser": 1000
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true
+                            },
+                            {
+                                "mountPath": "/tmp/phase5-sam3-shared",
+                                "name": "shared"
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "enableServiceLinks": true,
+                "imagePullSecrets": [
+                    {
+                        "name": "mat-demo-hotel-mat-dockercfg-9zhdj"
+                    }
+                ],
+                "nodeName": "ip-10-0-30-1.ec2.internal",
+                "nodeSelector": {
+                    "kubernetes.io/hostname": "ip-10-0-30-1.ec2.internal",
+                    "nvidia.com/gpu.product": "NVIDIA-A10G"
+                },
+                "preemptionPolicy": "PreemptLowerPriority",
+                "priority": 0,
+                "restartPolicy": "Never",
+                "schedulerName": "default-scheduler",
+                "securityContext": {
+                    "fsGroup": 1002370000,
+                    "runAsNonRoot": true,
+                    "seLinuxOptions": {
+                        "level": "s0:c49,c9"
+                    },
+                    "seccompProfile": {
+                        "type": "RuntimeDefault"
+                    }
+                },
+                "serviceAccount": "mat-demo-hotel-mat",
+                "serviceAccountName": "mat-demo-hotel-mat",
+                "terminationGracePeriodSeconds": 30,
+                "tolerations": [
+                    {
+                        "effect": "NoSchedule",
+                        "key": "g5-gpu",
+                        "operator": "Equal",
+                        "value": "true"
+                    },
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/not-ready",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/unreachable",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "NoSchedule",
+                        "key": "node.kubernetes.io/memory-pressure",
+                        "operator": "Exists"
+                    }
+                ],
+                "volumes": [
+                    {
+                        "configMap": {
+                            "defaultMode": 420,
+                            "name": "mat-demo-hotel-mat"
+                        },
+                        "name": "config"
+                    },
+                    {
+                        "emptyDir": {
+                            "sizeLimit": "32Mi"
+                        },
+                        "name": "shared"
+                    }
+                ]
+            },
+            "status": {
+                "conditions": [
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:15Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "PodReadyToStartContainers"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:13Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "Initialized"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:15Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "Ready"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:15Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "ContainersReady"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:13Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "PodScheduled"
+                    }
+                ],
+                "containerStatuses": [
+                    {
+                        "allocatedResources": {
+                            "cpu": "250m",
+                            "memory": "512Mi"
+                        },
+                        "containerID": "cri-o://32c7408c2fd90adb652a77fd61e55202b30fa5a3f6852e4c4a6d2b4229a1c3f8",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-camera@sha256:4a7720e696773cccae63a107357bd782c2e1d042ca9bf1328c872594359a4d2b",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-camera@sha256:4a7720e696773cccae63a107357bd782c2e1d042ca9bf1328c872594359a4d2b",
+                        "lastState": {},
+                        "name": "camera",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "250m",
+                                "memory": "512Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:14Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 1000,
+                                "supplementalGroups": [
+                                    1000,
+                                    4,
+                                    20,
+                                    24,
+                                    25,
+                                    27,
+                                    29,
+                                    30,
+                                    44,
+                                    46,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "100m",
+                            "memory": "128Mi"
+                        },
+                        "containerID": "cri-o://6d148a10e416a51203e4b3508f3d27f05405eee68dc6d0a54052da7435d53d52",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+                        "lastState": {},
+                        "name": "camera-bridge",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:14Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "2",
+                            "memory": "1Gi",
+                            "nvidia.com/gpu": "1"
+                        },
+                        "containerID": "cri-o://fef4e80e4206d9d54cd2af2d2a9a41392c6b02c9f1fbf87e9c792246ef4273e2",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "lastState": {},
+                        "name": "guard",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "8",
+                                "memory": "5Gi",
+                                "nvidia.com/gpu": "1"
+                            },
+                            "requests": {
+                                "cpu": "2",
+                                "memory": "1Gi",
+                                "nvidia.com/gpu": "1"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:14Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 1000,
+                                "supplementalGroups": [
+                                    1000,
+                                    4,
+                                    20,
+                                    24,
+                                    25,
+                                    27,
+                                    29,
+                                    30,
+                                    44,
+                                    46,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/tmp/phase5-sam3-shared",
+                                "name": "shared"
+                            },
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "100m",
+                            "memory": "256Mi"
+                        },
+                        "containerID": "cri-o://c1e78e9e56997d2b626bbc0a5bb69951a58867c95c7b9745705df6997420a038",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "lastState": {},
+                        "name": "label-relay",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:14Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 1000,
+                                "supplementalGroups": [
+                                    1000,
+                                    4,
+                                    20,
+                                    24,
+                                    25,
+                                    27,
+                                    29,
+                                    30,
+                                    44,
+                                    46,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            },
+                            {
+                                "mountPath": "/tmp/phase5-sam3-shared",
+                                "name": "shared"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "100m",
+                            "memory": "128Mi"
+                        },
+                        "containerID": "cri-o://56540eb4f31095b10a37c2ce000180a283408ea0644ee91ec214621c80c7270c",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+                        "lastState": {},
+                        "name": "navigation-bridge",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:14Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "500m",
+                            "memory": "256Mi"
+                        },
+                        "containerID": "cri-o://f666142efb5fd4b84ea20bcc9722b4fc250ec37d783b86dd619c055a77628427",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "lastState": {},
+                        "name": "observer",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "500m",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:15Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 1000,
+                                "supplementalGroups": [
+                                    1000,
+                                    4,
+                                    20,
+                                    24,
+                                    25,
+                                    27,
+                                    29,
+                                    30,
+                                    44,
+                                    46,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            },
+                            {
+                                "mountPath": "/tmp/phase5-sam3-shared",
+                                "name": "shared"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "100m",
+                            "memory": "256Mi"
+                        },
+                        "containerID": "cri-o://45dd74d3e31925fe72540781edb7b6cfbf440022cb5bbf3327fee266f92d98fd",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-guard@sha256:35e75d26d7694b27290f9816fc94f5f97883cd1552ba223fb51e844477fc57cd",
+                        "lastState": {},
+                        "name": "tf-witness",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "256Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:14Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 1000,
+                                "supplementalGroups": [
+                                    1000,
+                                    4,
+                                    20,
+                                    24,
+                                    25,
+                                    27,
+                                    29,
+                                    30,
+                                    44,
+                                    46,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/phase5-mat",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            },
+                            {
+                                "mountPath": "/tmp/phase5-sam3-shared",
+                                "name": "shared"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "1",
+                            "memory": "512Mi"
+                        },
+                        "containerID": "cri-o://18e682d4b6a8c80946bf3b4fe41dfec9f0723d4f94bca8d1c6094561a8bc69cc",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-viewer@sha256:f0f5680d447267cf861457ef66766a98fdf5adbaa3c9b76b6c1508cada14edce",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-mat-viewer@sha256:f0f5680d447267cf861457ef66766a98fdf5adbaa3c9b76b6c1508cada14edce",
+                        "lastState": {},
+                        "name": "viewer",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "3",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "1",
+                                "memory": "512Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:14Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 1000,
+                                "supplementalGroups": [
+                                    1000,
+                                    4,
+                                    20,
+                                    24,
+                                    25,
+                                    27,
+                                    29,
+                                    30,
+                                    44,
+                                    46,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        }
+                    }
+                ],
+                "hostIP": "10.0.30.1",
+                "hostIPs": [
+                    {
+                        "ip": "10.0.30.1"
+                    }
+                ],
+                "observedGeneration": 1,
+                "phase": "Running",
+                "podIP": "10.131.7.125",
+                "podIPs": [
+                    {
+                        "ip": "10.131.7.125"
+                    }
+                ],
+                "qosClass": "Burstable",
+                "startTime": "2026-12-18T21:07:13Z"
+            }
+        },
+        {
+            "apiVersion": "v1",
+            "kind": "Pod",
+            "metadata": {
+                "annotations": {
+                    "k8s.ovn.org/pod-networks": "{\"default\":{\"ip_addresses\":[\"10.130.11.8/23\"],\"mac_address\":\"0a:58:0a:82:0b:08\",\"gateway_ips\":[\"10.130.10.1\"],\"routes\":[{\"dest\":\"10.128.0.0/14\",\"nextHop\":\"10.130.10.1\"},{\"dest\":\"172.30.0.0/16\",\"nextHop\":\"10.130.10.1\"},{\"dest\":\"169.254.0.5/32\",\"nextHop\":\"10.130.10.1\"},{\"dest\":\"100.64.0.0/16\",\"nextHop\":\"10.130.10.1\"}],\"ip_address\":\"10.130.11.8/23\",\"gateway_ip\":\"10.130.10.1\",\"role\":\"primary\"}}",
+                    "k8s.v1.cni.cncf.io/network-status": "[{\n    \"name\": \"ovn-kubernetes\",\n    \"interface\": \"eth0\",\n    \"ips\": [\n        \"10.130.11.8\"\n    ],\n    \"mac\": \"0a:58:0a:82:0b:08\",\n    \"default\": true,\n    \"dns\": {}\n}]",
+                    "meta.helm.sh/release-name": "mat-demo",
+                    "meta.helm.sh/release-namespace": "zhang-test",
+                    "openshift.io/scc": "run-as-ray-user",
+                    "seccomp.security.alpha.kubernetes.io/pod": "runtime/default",
+                    "security.openshift.io/validated-scc-subject-type": "user"
+                },
+                "creationTimestamp": "2026-12-18T21:07:35Z",
+                "generation": 1,
+                "labels": {
+                    "app.kubernetes.io/component": "perception",
+                    "app.kubernetes.io/instance": "mat-demo",
+                    "app.kubernetes.io/managed-by": "Helm",
+                    "app.kubernetes.io/name": "hotel-mat",
+                    "app.kubernetes.io/part-of": "physical-ai",
+                    "physical-ai/zenoh-client": "true"
+                },
+                "name": "mat-demo-hotel-mat-perception",
+                "namespace": "zhang-test",
+                "resourceVersion": "671613182",
+                "uid": "162fcd72-0363-4d2e-b594-b9bdc6ce5e35"
+            },
+            "spec": {
+                "activeDeadlineSeconds": 1800,
+                "automountServiceAccountToken": false,
+                "containers": [
+                    {
+                        "args": [
+                            "-c",
+                            "/config/perception.json"
+                        ],
+                        "env": [
+                            {
+                                "name": "ROS_DOMAIN_ID",
+                                "value": "86"
+                            },
+                            {
+                                "name": "ROS_DISTRO",
+                                "value": "jazzy"
+                            },
+                            {
+                                "name": "CYCLONEDDS_URI",
+                                "value": "file:///config/cyclonedds.xml"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "bridge",
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsNonRoot": true,
+                            "runAsUser": 1000,
+                            "seccompProfile": {
+                                "type": "RuntimeDefault"
+                            }
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true
+                            }
+                        ]
+                    },
+                    {
+                        "args": [
+                            "source /opt/ros/jazzy/setup.bash; exec python3 /opt/semantic-perception/sam3_ros_node.py --ros-args -p backend:=http -p robot_id:=robot_1 -p stream_id:=camera/color"
+                        ],
+                        "command": [
+                            "/bin/bash",
+                            "-ec"
+                        ],
+                        "env": [
+                            {
+                                "name": "ROS_DOMAIN_ID",
+                                "value": "86"
+                            },
+                            {
+                                "name": "CYCLONEDDS_URI",
+                                "value": "file:///config/cyclonedds.xml"
+                            },
+                            {
+                                "name": "SEMANTIC_BACKEND",
+                                "value": "http"
+                            },
+                            {
+                                "name": "SEMANTIC_ENDPOINT",
+                                "value": "https://mat-l40s-2038-model-serving-tls.physical-ai-sam3.svc:8443"
+                            },
+                            {
+                                "name": "SEMANTIC_TLS_CA",
+                                "value": "/tls/server-ca.crt"
+                            },
+                            {
+                                "name": "SEMANTIC_TLS_CERT",
+                                "value": "/tls/client.crt"
+                            },
+                            {
+                                "name": "SEMANTIC_TLS_KEY",
+                                "value": "/tls/client.key"
+                            },
+                            {
+                                "name": "SEMANTIC_DEPLOYMENT_IDENTITY",
+                                "value": "/config/identity.json"
+                            },
+                            {
+                                "name": "SEMANTIC_REQUIRE_CAPTURE_TRACE",
+                                "value": "1"
+                            },
+                            {
+                                "name": "SEMANTIC_CLOCK_UNCERTAINTY_MS",
+                                "value": "2"
+                            },
+                            {
+                                "name": "SEMANTIC_MAX_WORK_WAIT_MS",
+                                "value": "60"
+                            },
+                            {
+                                "name": "SEMANTIC_STATUS_FILE",
+                                "value": "/tmp/semantic-status.json"
+                            }
+                        ],
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2",
+                        "imagePullPolicy": "IfNotPresent",
+                        "name": "adapter",
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "1",
+                                "memory": "1Gi"
+                            }
+                        },
+                        "securityContext": {
+                            "allowPrivilegeEscalation": false,
+                            "capabilities": {
+                                "drop": [
+                                    "ALL"
+                                ]
+                            },
+                            "runAsUser": 1000
+                        },
+                        "terminationMessagePath": "/dev/termination-log",
+                        "terminationMessagePolicy": "File",
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true
+                            },
+                            {
+                                "mountPath": "/tls",
+                                "name": "tls",
+                                "readOnly": true
+                            }
+                        ]
+                    }
+                ],
+                "dnsPolicy": "ClusterFirst",
+                "enableServiceLinks": true,
+                "imagePullSecrets": [
+                    {
+                        "name": "mat-demo-hotel-mat-dockercfg-9zhdj"
+                    }
+                ],
+                "nodeName": "ip-10-0-44-171.ec2.internal",
+                "preemptionPolicy": "PreemptLowerPriority",
+                "priority": 0,
+                "restartPolicy": "Never",
+                "schedulerName": "default-scheduler",
+                "securityContext": {
+                    "fsGroup": 1002370000,
+                    "runAsNonRoot": true,
+                    "seLinuxOptions": {
+                        "level": "s0:c49,c9"
+                    },
+                    "seccompProfile": {
+                        "type": "RuntimeDefault"
+                    }
+                },
+                "serviceAccount": "mat-demo-hotel-mat",
+                "serviceAccountName": "mat-demo-hotel-mat",
+                "terminationGracePeriodSeconds": 30,
+                "tolerations": [
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/not-ready",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "NoExecute",
+                        "key": "node.kubernetes.io/unreachable",
+                        "operator": "Exists",
+                        "tolerationSeconds": 300
+                    },
+                    {
+                        "effect": "NoSchedule",
+                        "key": "node.kubernetes.io/memory-pressure",
+                        "operator": "Exists"
+                    }
+                ],
+                "volumes": [
+                    {
+                        "configMap": {
+                            "defaultMode": 420,
+                            "name": "mat-demo-hotel-mat"
+                        },
+                        "name": "config"
+                    },
+                    {
+                        "name": "tls",
+                        "secret": {
+                            "defaultMode": 288,
+                            "secretName": "mat-l40s-2038-model-serving-client"
+                        }
+                    }
+                ]
+            },
+            "status": {
+                "conditions": [
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:36Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "PodReadyToStartContainers"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:35Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "Initialized"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:36Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "Ready"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:36Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "ContainersReady"
+                    },
+                    {
+                        "lastProbeTime": null,
+                        "lastTransitionTime": "2026-12-18T21:07:35Z",
+                        "observedGeneration": 1,
+                        "status": "True",
+                        "type": "PodScheduled"
+                    }
+                ],
+                "containerStatuses": [
+                    {
+                        "allocatedResources": {
+                            "cpu": "1",
+                            "memory": "1Gi"
+                        },
+                        "containerID": "cri-o://075829bec671713ed0fcffb990c4258c1ad01ad545bb15cfab1eb1e6479f0d4d",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2",
+                        "lastState": {},
+                        "name": "adapter",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "2",
+                                "memory": "2Gi"
+                            },
+                            "requests": {
+                                "cpu": "1",
+                                "memory": "1Gi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:36Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 1000,
+                                "supplementalGroups": [
+                                    1000,
+                                    4,
+                                    20,
+                                    24,
+                                    25,
+                                    27,
+                                    29,
+                                    30,
+                                    44,
+                                    46,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            },
+                            {
+                                "mountPath": "/tls",
+                                "name": "tls",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    },
+                    {
+                        "allocatedResources": {
+                            "cpu": "100m",
+                            "memory": "128Mi"
+                        },
+                        "containerID": "cri-o://ac1705af4bb4dd19300f91ef6f6a0329da86512ccdc34e0d16fe1f54c9fe4b2f",
+                        "image": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+                        "imageID": "image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-zenoh-bridge@sha256:6b0ec817c91d84839b64036afdd7be9cc5bafaea40f70b72a350e3eacc5ccabe",
+                        "lastState": {},
+                        "name": "bridge",
+                        "ready": true,
+                        "resources": {
+                            "limits": {
+                                "cpu": "500m",
+                                "memory": "512Mi"
+                            },
+                            "requests": {
+                                "cpu": "100m",
+                                "memory": "128Mi"
+                            }
+                        },
+                        "restartCount": 0,
+                        "started": true,
+                        "state": {
+                            "running": {
+                                "startedAt": "2026-12-18T21:07:36Z"
+                            }
+                        },
+                        "user": {
+                            "linux": {
+                                "gid": 0,
+                                "supplementalGroups": [
+                                    0,
+                                    1002370000
+                                ],
+                                "uid": 1000
+                            }
+                        },
+                        "volumeMounts": [
+                            {
+                                "mountPath": "/config",
+                                "name": "config",
+                                "readOnly": true,
+                                "recursiveReadOnly": "Disabled"
+                            }
+                        ]
+                    }
+                ],
+                "hostIP": "10.0.44.171",
+                "hostIPs": [
+                    {
+                        "ip": "10.0.44.171"
+                    }
+                ],
+                "observedGeneration": 1,
+                "phase": "Running",
+                "podIP": "10.130.11.8",
+                "podIPs": [
+                    {
+                        "ip": "10.130.11.8"
+                    }
+                ],
+                "qosClass": "Burstable",
+                "startTime": "2026-12-18T21:07:35Z"
+            }
+        }
+    ],
+    "kind": "List",
+    "metadata": {
+        "resourceVersion": "",
+        "selfLink": ""
+    }
+}

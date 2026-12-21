@@ -1,0 +1,4 @@
+hotel-patrol: quay.io/jianrzha/physical-ai-hotel-patrol@sha256:73d686fb73c47e61ad519ba2915624c47d2bde12f596bbe881128acfff82116f
+robotics-base: quay.io/jianrzha/physical-ai-robotics-base@sha256:19acecb25b766d966144347bd79e98eb38cc5b49dbee9159018cf5f494aa732e
+sam3-adapter: quay.io/jianrzha/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2
+sam3-server: quay.io/jianrzha/physical-ai-sam3-server@sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073

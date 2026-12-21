@@ -1,0 +1,31 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["routerImage", "workerImage", "bridgeImage", "routerPort", "version", "payload", "rtf", "identities"],
+  "definitions": {
+    "image": {
+      "type": "string",
+      "pattern": "^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+@sha256:[a-f0-9]{64}$"
+    }
+  },
+  "properties": {
+    "physical-ai-common": {"type": "object"},
+    "routerImage": {"$ref": "#/definitions/image"},
+    "workerImage": {"$ref": "#/definitions/image"},
+    "bridgeImage": {"$ref": "#/definitions/image"},
+    "routerPort": {"type": "integer", "minimum": 1, "maximum": 65535},
+    "version": {"enum": ["v1", "v3"]},
+    "payload": {"type": "number", "enum": [0, 0.5]},
+    "rtf": {"type": "number", "exclusiveMinimum": 0},
+    "identities": {"type": "string", "minLength": 1},
+    "serving": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service"],
+      "properties": {
+        "service": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
