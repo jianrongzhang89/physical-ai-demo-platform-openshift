@@ -246,15 +246,43 @@ empty-project images:
 
 ## Open items
 
-- Mat detour demo with the new images (needs L40S render node, client
-  secret copy, staging + operator gate; the Phase 4 warm-up races are
-  a known risk)
-- Hotel patrol demo with the new image — **capacity-blocked risk**: all
-  large workers sit at 82–92% CPU requests, the same saturation that
-  deferred the Phase 3 patrol regression
+- Hotel patrol demo with the new image — **capacity-blocked**: no node
+  has 5 CPU of request headroom (largest gap ~3.4 CPU); the same
+  saturation that deferred the Phase 3 patrol regression. Re-check at a
+  quieter window.
 - podman chain completion (transport, warehouse ×2, mat ×3,
   warehouse-worker under emulation)
 - Publication: release tag, charts, manifests, replays, audit summaries
+
+### 12. Mat detour demo with the new images — PASSED
+
+Staged with the empty-project router/bridge/camera/viewer/guard images
+plus the **qualified** serving identity (sam3-server `642e7d42…`,
+adapter `5ce196d7…`) — the same consume-the-qualified-release pattern
+as the parent pin. Two staging notes resolved along the way:
+
+- The demo must run in a client namespace the serving's NetworkPolicy
+  allowlists (zhang-test); the first attempt in `physical-ai-release`
+  timed out waiting for the adapter until moved.
+- Pull grants added for the demo service accounts on the
+  `physical-ai-release` imagestreams.
+
+The fixture preflighted cleanly (stationary, disarmed, sole capture
+source, serving identity verified, semantic warm-up), the operator gate
+was released programmatically, and the detour trial reached its goal
+94 s after release. **The guard verifier passed all 37 checks**
+(`mat-detour-verdict.json`):
+
+- `guarded_real_hotel_one_meter_goal`: goal_succeeded (terminal 4)
+- `real_command_capture_mapping`: 4,180 matched commands, no clock fault
+- `sam3_observation_timing`: p95 capture age 497.3 ms (limit 500),
+  5.57 results/s (limit 5.0)
+- `baseline_native_stop_metrics`: stop applied in 4.0 ms, stationary
+  confirmed in 496 ms, displacement 0.00017 m
+
+Teardown clean (0 leftovers). Runtime snapshot checksum:
+`mat-runtime-snapshot.sha256` (snapshot kept out of Git per the
+review protocol).
 
 ### 9. Deployment note — default-SA image pulls
 

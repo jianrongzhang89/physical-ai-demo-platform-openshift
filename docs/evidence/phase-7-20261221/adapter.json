@@ -1,0 +1,96 @@
+{
+  "approved_prompts": [
+    "red mat"
+  ],
+  "backend": "http",
+  "backend_in_flight": 0,
+  "capture_trace_required": true,
+  "clock_uncertainty_ms": 2.0,
+  "confidence_threshold": 0.5,
+  "deployment_identity": {
+    "approved_prompts": [
+      "red mat"
+    ],
+    "container_digest": "sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073",
+    "model_name": "sam3-mat-v1",
+    "policy": "avoid-target/v1",
+    "precision": "bfloat16",
+    "prompt": "red mat",
+    "schema": "semantic-deployment/v1",
+    "shared_sha256": {
+      "inference_contract.py": "d238d2490f826b6fbb70f07aa5579492dc425e8c858b780c8216679f121ffdef",
+      "sam3_backend.py": "3d83819971704e8ce642db98972194996307b314bb73cbb44257384e45714761",
+      "sam3_runtime_core.py": "683cf53a5b6378fa72d0cefe404bd899039b1420b4d5a2e7cfe3faecaf57085f"
+    },
+    "source_revision": "0570b3a5be9c4e694f23d85232fb55f4a6f1f7fc",
+    "threshold": 0.5,
+    "versions": {
+      "decoder": "sam3-binary-instances/v1",
+      "model": "3c879f39826c281e95690f02c7821c4de09afae7",
+      "preprocess": "sam3-pil-rgb/v1"
+    },
+    "weights_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e"
+  },
+  "emitted_results": 19,
+  "input_queue_depths": {
+    "camera_info": 1,
+    "depth": 0,
+    "rgb": 0
+  },
+  "input_queue_drops": 0,
+  "last_result": {
+    "capture": {
+      "frame_id": "camera_color_optical_frame",
+      "stamp_ns": 7834000000
+    },
+    "capture_age_upper_ms": 178.146774,
+    "capture_wall_ns": 1797907319787925014,
+    "identity": {
+      "epoch": "dc333e60-0bbf-4c9b-98a3-da3e7e8edfcd",
+      "generation": 1,
+      "request_id": "ed96baba-6633-4d93-91e0-3c321f3676ce",
+      "robot": "robot_1",
+      "sequence": 45,
+      "stream": "camera/color"
+    },
+    "receiver_processing_age_ms": 156.6891185939312,
+    "result_wall_ns": 1797907319964071788,
+    "simulation_age_ms": 106.0,
+    "source_epoch": "4006a008-90d5-4c7e-b0a4-dcd632fd3446",
+    "source_sequence": 202
+  },
+  "last_valid_result_age_ms": 8.82,
+  "max_work_wait_ms": 60.0,
+  "model": "facebook/sam3-original",
+  "model_revision": "3c879f39826c281e95690f02c7821c4de09afae7",
+  "output_prefix": "/robot_1/semantic",
+  "paired_triplets": 47,
+  "policy": "avoid-target/v1",
+  "policy_generation": 1,
+  "prompt": "red mat",
+  "prompt_transition_enabled": false,
+  "prompt_transition_generation": null,
+  "prompt_transition_ready": true,
+  "ready": true,
+  "reason": null,
+  "robot_id": "robot_1",
+  "source_epoch": "4006a008-90d5-4c7e-b0a4-dcd632fd3446",
+  "state": "ready",
+  "status_wall_ns": 1797907319972875029,
+  "stream_epoch": "dc333e60-0bbf-4c9b-98a3-da3e7e8edfcd",
+  "stream_id": "camera/color",
+  "timestamp_discards": {
+    "depth": 1,
+    "info": 0,
+    "rgb": 1
+  },
+  "trace_errors": 0,
+  "versions": {
+    "decoder": "sam3-binary-instances/v1",
+    "model": "3c879f39826c281e95690f02c7821c4de09afae7",
+    "preprocess": "sam3-pil-rgb/v1"
+  },
+  "work_queue_depth": 0,
+  "work_queue_drops": 27,
+  "work_wait_drops": 0
+}
