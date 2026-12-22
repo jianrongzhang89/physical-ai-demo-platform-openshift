@@ -1,0 +1,20 @@
+hotel-patrol: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-hotel-patrol@sha256:01f4391d7f611bf21e52b1955657bf2aee32afd122d8f0154686b13179a5d0cc
+mat-camera: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-mat-camera@sha256:e92c2476e8fb64500ebeb2452d47be94f83494d95ea046a2a228f0cd2752739f
+mat-guard: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-mat-guard@sha256:4b5cbc878150dd533fe86e7e9b083f4640be57a3348c5f1fe19db365f3324042
+mat-viewer: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-mat-viewer@sha256:6f5408c753d9eb1ff85807a2cb3e45745646bee95720089b08e304835b7cd45f
+robotics-base: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-robotics-base@sha256:869c60163f5a7f3d578eae40b1f1432c5334bc79e9b293f7aee311642691522c
+sam3-adapter: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-sam3-adapter@sha256:1337bafc12ad2cb12bf767710e00d8203d52e671e0c0de07ccd6348f17ffb270
+sam3-server: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-sam3-server@sha256:1c4c0f5b17d818c1f9670b36aaf716ffc372e6d4736213686c3aa70429191c3b
+warehouse-serving: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-warehouse-serving@sha256:724f847ca8ccf5fbce5294b89859249631ada928699f3b72946131da96ca4c91
+warehouse-training: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-warehouse-training@sha256:4fa06a7459ab66f10113ba4ffa2eca131046cf81816aafd2c371f9f05471e3f0
+warehouse-worker: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-warehouse-worker@sha256:678f445cdd04bb832c6c8533c12ab55ee5aa5d0cc4305b6f02c0e080c8ef45cc
+zenoh-bridge: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-zenoh-bridge@sha256:b345dabbe092506ffaef40421800addb776caf0eb8ba1349730201a3892fecd9
+zenoh-router: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-zenoh-router@sha256:63ad71a42bfcc1a446a80609c179d6f823040a65c5828e3206c6733c6360ad98
+# Qualified pins consumed by digest (part of the release definition):
+qualified-parents:
+  hotel-patrol: image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-hotel-patrol@sha256:5918e10ceb69cd3b62fefbe79da9da0aae3b3c03d29c1a84ffa9863fd8d87f72
+  sam3-adapter: image-registry.openshift-image-registry.svc:5000/zhang-test/physical-ai-sam3-adapter@sha256:5ce196d73a3f6bda19d854511c7abcfca9bec026b1d229db9b33d265eea6f5b2
+serving-identity:
+  container_digest: sha256:642e7d42ab720bf38333795206bc3a9863009592fd0cf9a1e80e368c299a4073
+  model_name: sam3-mat-v1
+  weights_sha256: 9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e

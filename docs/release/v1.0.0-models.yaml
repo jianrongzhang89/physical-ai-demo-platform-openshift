@@ -1,0 +1,25 @@
+# Model manifest for the v1.0.0 release.
+# Checkpoints verified into site storage (zhang-test/warehouse-checkpoints PVC)
+# and served by the KServe predictors in warehouse-energy.
+models:
+  v1:
+    version: v1-6a31e8c79a00
+    checkpoint_sha256: 6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897
+    uri: s3://warehouse-missions/mission-learning/models/6a31e8c79a0007358e8b4632b0251edcf37a5a4d1d07bba6c752c3cdea0fb897/v1.pt
+    dataset_sha256: 865c80794160427c6513a9bb4f2c15ff4dbcd706397e145d102453dec7105ee9
+  v3:
+    version: v3-03ee97eea27f
+    checkpoint_sha256: 03ee97eea27f9bd3b00af806e758e17b5fa70b3fbc1ddd247ee71c655bd6e621
+    uri: s3://warehouse-missions/mission-learning/transfer-deck/artifacts/03ee97eea27f9bd3b00af806e758e17b5fa70b3fbc1ddd247ee71c655bd6e621/v3.pt
+    dataset_sha256: 99d1aa26b4d96e0f3ec5ab134e0245333d147d5ea0a31222175e8d28db0a13e9
+  shared:
+    preprocessing_sha256: 04aa570473fe569d24adc8ad10ab1032321c68fed3be56687cd2c4ec03963833
+registry:
+  registered_model: warehouse-mission-cost (model_id 1)
+  v3_version: v3-03ee97eea27f
+  endpoint: warehouse-mission-registry (rhoai-model-registries)
+learning-identities:
+  training-time-code-sha256: 2483105fa51a84c11b22b0c7ef0c2bce666551abdb8496d7d79bfe60e5e0d663
+  protocol-split-sha256: f01b07901b2a2748ba65eafd4956e1838d3bdd02c24fde19a052e371e443c9cd
+  reproduction: three independent runs produced the identical v3.pt
+    (research 85c85bc1, phase-6 422272c8, phase-7 14da5ccc)
