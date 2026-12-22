@@ -188,9 +188,16 @@ pytorch base); it passed on retry on a different node.
   push. The interrupted steps were completed with the documented check
   and push commands, and the evidence dir was reconstructed
   (`out/phase7/podman/phase2/`, provenance note included).
-- transport, warehouse-serving, warehouse-training, mat ×3,
-  warehouse-worker: chained with per-target retry + VM restart
-  (`out/phase7/podman/` as they complete).
+- transport (zenoh-router/bridge): **blocked — `rustc` SIGSEGV under
+  QEMU** (`qemu: uncaught target signal 11`, three identical failures).
+  The router builds zenohd from Rust source; the Rust compiler crashes
+  under amd64-on-arm64 emulation. This is a host limitation, not a
+  code issue — the build has no amd64-specific content and the
+  OpenShift builder builds both targets natively. An amd64 podman host
+  runs the documented path unchanged.
+- warehouse-serving, warehouse-training, mat ×3, warehouse-worker:
+  chained with per-target retry + VM restart (`out/phase7/podman/` as
+  they complete).
 
 ### 7. Learning workflow with the empty-project image — PASSED
 
