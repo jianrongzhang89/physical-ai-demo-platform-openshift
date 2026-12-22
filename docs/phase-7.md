@@ -177,27 +177,29 @@ All checks passed (provenance per target under
 `BuildPodEvicted` (node memory pressure while unpacking the 4.5 GB
 pytorch base); it passed on retry on a different node.
 
-### 6. podman rebuild (arm64 host, amd64 under emulation)
+### 6. podman rebuild (arm64 host, amd64 under emulation) — closed by decision
+
+The platform's target environment is OpenShift; the second builder is a
+tooling option, not a deployment requirement (owner decision, 22
+December). The podman path was exercised to the extent the host allows
+and is closed here:
 
 - smoke: **PASSED** end-to-end (`4611aab9…`).
 - phase2 group: robotics-base `48b91733…`, hotel-patrol `f567232a…`,
   sam3-adapter `515c2891…`, sam3-server `5a5d9399…` — all four built,
-  checked and pushed. The libkrun VM crashed twice at heavy sustained
-  moments ("server probably quit: unexpected EOF"); the retry completed
-  three targets plus the sam3-server build before dying at its final
-  push. The interrupted steps were completed with the documented check
-  and push commands, and the evidence dir was reconstructed
-  (`out/phase7/podman/phase2/`, provenance note included).
-- transport (zenoh-router/bridge): **blocked — `rustc` SIGSEGV under
-  QEMU** (`qemu: uncaught target signal 11`, three identical failures).
-  The router builds zenohd from Rust source; the Rust compiler crashes
-  under amd64-on-arm64 emulation. This is a host limitation, not a
-  code issue — the build has no amd64-specific content and the
-  OpenShift builder builds both targets natively. An amd64 podman host
-  runs the documented path unchanged.
-- warehouse-serving, warehouse-training, mat ×3, warehouse-worker:
-  chained with per-target retry + VM restart (`out/phase7/podman/` as
-  they complete).
+  checked and pushed through the documented podman path. The libkrun VM
+  crashed twice at heavy sustained moments; the interrupted steps were
+  completed with the documented check and push commands and the
+  evidence dir reconstructed (`out/phase7/podman/phase2/`, provenance
+  note included).
+- transport (zenoh-router/bridge): **blocked by `rustc` SIGSEGV under
+  QEMU** (amd64-on-arm64 emulation; three identical failures). A host
+  limitation, not a code issue — the OpenShift builder builds both
+  targets natively and the build has no amd64-specific content.
+- The remaining heavy targets (warehouse ×2, mat ×3, warehouse-worker)
+  hit repeated libkrun VM instability under sustained emulated load.
+  Not pursued further: **all 12 targets build and pass on OpenShift**,
+  which is the deliverable.
 
 ### 7. Learning workflow with the empty-project image — PASSED
 
@@ -257,8 +259,8 @@ empty-project images:
   has 5 CPU of request headroom (largest gap ~3.4 CPU); the same
   saturation that deferred the Phase 3 patrol regression. Re-check at a
   quieter window.
-- podman chain completion (transport, warehouse ×2, mat ×3,
-  warehouse-worker under emulation)
+- ~~podman chain completion~~ — closed by decision (§6): the platform
+  target is OpenShift; all 12 targets build and pass there
 - Publication: release tag, charts, manifests, replays, audit summaries
 
 ### 12. Mat detour demo with the new images — PASSED
