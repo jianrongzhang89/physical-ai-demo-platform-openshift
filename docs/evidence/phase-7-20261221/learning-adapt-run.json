@@ -1,0 +1,12 @@
+{
+  "run_id": "14da5ccc-c47c-4b31-a76c-cedde94c8f59",
+  "endpoint": "https://ds-pipeline-mission-warehouse-energy.apps.ai-dev02.kni.syseng.devcluster.openshift.com",
+  "pipeline_id": "c910aa37-b88c-48b9-b6e0-c1842f8a4ac8",
+  "pipeline_version_id": "c6179f42-8d3b-4197-8c1e-5b123d0cb3e5",
+  "code_sha256": "2483105fa51a84c11b22b0c7ef0c2bce666551abdb8496d7d79bfe60e5e0d663",
+  "dataset_sha256": "99d1aa26b4d96e0f3ec5ab134e0245333d147d5ea0a31222175e8d28db0a13e9",
+  "image": "image-registry.openshift-image-registry.svc:5000/physical-ai-release/physical-ai-warehouse-training@sha256:4fa06a7459ab66f10113ba4ffa2eca131046cf81816aafd2c371f9f05471e3f0",
+  "state": "SUCCEEDED",
+  "created_at": "2026-12-22T00:15:32+00:00",
+  "finished_at": "2026-12-22T00:16:26+00:00"
+}

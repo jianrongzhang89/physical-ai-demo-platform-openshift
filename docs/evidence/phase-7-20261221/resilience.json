@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-21",
+  "images": "physical-ai-release empty-project rebuild (worker 678f445c, router 63ad71a4, bridge b345dabb)",
+  "router_interruption": {
+    "late_kill": {
+      "release": "resil-1",
+      "method": "router pod deleted ~60s after install",
+      "result": "delivery completed normally",
+      "outcome": {"side": "right", "bay_s": 69.136, "delivery_s": 200.194},
+      "decisions": {"aisle": "served", "bay": "served"}
+    },
+    "early_kill": {
+      "release": "resil-2",
+      "method": "router pod deleted ~30s after install (restartPolicy Never - router stayed gone)",
+      "result": "delivery completed normally despite permanent router loss; the critical federation exchange completes before the kill window and the mission client reaches the predictor directly over https",
+      "outcome": {"side": "right", "bay_s": 69.028, "delivery_s": 199.602},
+      "decisions": {"aisle": "served", "bay": "served"},
+      "restart_loops": 0
+    }
+  },
+  "cancellation": {
+    "release": "resil-3",
+    "method": "helm uninstall mid-mission (~120s in)",
+    "teardown_seconds": 35,
+    "leftover_pods": 0,
+    "leftover_configmaps": 0,
+    "shared_services": {"warehouse-mission-v1": "Ready", "warehouse-mission-v3": "Ready"}
+  },
+  "evidence_export_recovery": {
+    "release": "resil-4",
+    "premature_export_at_s": 100,
+    "premature_files": 43,
+    "recovered_files": 43,
+    "recovered_outcome": {"side": "right", "bay_s": 69.304, "delivery_s": 200.364},
+    "recovered_decisions": {"aisle": "served", "bay": "served"},
+    "note": "The run directory is continuously exportable; the recovered export is complete and consistent, and teardown after recovery leaves nothing behind."
+  },
+  "verdict": "all resilience checks passed"
+}

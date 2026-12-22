@@ -7,11 +7,16 @@ site Data Science Pipelines service, and retrieves verified results from
 the site object store. Mirrors the research release_deck.py flow, minus
 dataset staging: the frozen manifests already live in the site object
 store and are reused by digest.
+
+Set DECK_RUN_OUTPUT to place the run records elsewhere (default
+out/phase6) and TRAINING_IMAGE_RELEASE to point at another release
+images.yaml for the training image (default: the Phase 6 build).
 """
 import argparse
 import base64
 import hashlib
 import json
+import os
 import subprocess
 import time
 from pathlib import Path
@@ -29,7 +34,7 @@ CODE_FILES = ("model.py", "train.py", "pipeline_task.py", "deck_model.py", "deck
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE_DIR = ROOT / "components/warehouse/training-time"
-OUT = ROOT / "out/phase6"
+OUT = ROOT / os.environ.get("DECK_RUN_OUTPUT", "out/phase6")
 
 
 def oc(*args):
@@ -60,9 +65,13 @@ def code_digest():
 
 
 def site_image():
+    import os
+
     import yaml
 
-    images = yaml.safe_load((OUT / "warehouse-training-build/images.yaml").read_text())
+    override = os.environ.get("TRAINING_IMAGE_RELEASE")
+    source = Path(override) if override else OUT / "warehouse-training-build/images.yaml"
+    images = yaml.safe_load(source.read_text())
     return images["warehouse-training"]
 
 

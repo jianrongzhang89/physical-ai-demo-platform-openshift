@@ -65,14 +65,18 @@ here.
 
 ## Step sequence
 
-1. Freeze the release candidate state (commit) — decision pending.
+1. Freeze the release candidate state (commit) — done:
+   `5f03b18` "Release candidate: Phases 2-6 migration of the physical AI
+   demo platform" (331 files, HEAD on `062fb06`). The tag is published
+   only after verification passes.
 2. Create the empty registry project; rebuild all targets with the
    OpenShift builder; verify every image check passes.
 3. Rebuild all targets with podman; compare locked inputs, output
    digests and SBOMs against the OpenShift builds; resolve differences.
 4. Audit all rendered charts and running workloads for image identity
    (init containers, sidecars, pipeline tasks included).
-5. Write the developer guide / operator instructions.
+5. Write the developer guide / operator instructions. — drafted:
+   [`docs/developer-guide.md`](developer-guide.md)
 6. Run the three demos and the learning workflow from the guide.
 7. Presenter path: repeat the demos using published digests only.
 8. Resilience tests: cancellation, router interruption, failed evidence
@@ -81,3 +85,183 @@ here.
    manifests, operator instructions, replays, audit summaries.
 10. Verify shared services and model artifacts remain intact after
     teardown.
+
+## Execution log
+
+- **Project**: `physical-ai-release` created empty (no imagestreams).
+- **OpenShift builder**: `tools/demo build phase2 --project
+  physical-ai-release --output out/phase7/openshift/phase2` — **PASSED**:
+  robotics-base `869c6016…`, hotel-patrol `01f4391d…`, sam3-adapter
+  `1337bafc…`, sam3-server `1c4c0f5b…`, all checks green. Transport
+  group — **PASSED** (zenoh-router, zenoh-bridge). Mat and warehouse
+  children in progress (see qualified-parent note below).
+- **podman builder**: podman 5.7.0 on darwin/arm64 (libkrun VM, 8 CPU,
+  24 GiB, 100 GiB) — amd64 targets build under emulation. Local
+  registry auth assembled into `out/phase7/podman-auth.json`
+  (registry.redhat.io via the cluster pull secret for the pytorch
+  base, quay.io login, and the integrated registry public route via
+  `oc registry login`). Smoke target passed end-to-end: local build,
+  push with digest verification into
+  `physical-ai-release/physical-ai-smoke@sha256:4611aab9…`. The
+  phase2 group build is running under emulation (slow — see notes).
+- **Authfile approach**: podman builds use `REGISTRY_AUTH_FILE`
+  pointing at the merged authfile; the user's default
+  `~/.config/containers/auth.json` is untouched.
+
+## Findings
+
+### 1. Lock-file regression (found and fixed)
+
+The first transport build failed input-lock verification: the Phase 6
+`tools/lock-inputs.py` refresh ran while several Containerfiles
+(zenoh-router, zenoh-bridge, mat-*) and
+`components/warehouse/training-time/` were still untracked, so their
+lock entries were silently dropped (the tool locks tracked files only).
+Fixed by re-running the refresh with everything tracked — purely
+additive — commit `3dd0569`. All 13 targets verified covered.
+
+### 2. Digest comparison — all differences explained
+
+First site (zhang-test) vs empty project (physical-ai-release), same
+locked inputs. Digests differ on every target; deep comparison of
+sam3-server and hotel-patrol shows the differences decompose entirely
+into:
+
+- **Builder metadata**: `OPENSHIFT_BUILD_NAME`/`OPENSHIFT_BUILD_NAMESPACE`
+  env entries, `io.openshift.build.*` labels, and the `FROM …`
+  namespace reference in history.
+- **File mtimes** embedded in the tar layers: layer contents proven
+  **identical** (file inventories, sizes and SHA-256 of every file in
+  the compared layers; the 4.5 GB pip layer: 25,640 files,
+  names+sizes identical; sam3-server layer 4 and hotel-patrol layer 19:
+  full content hashes identical).
+- **No input drift**: locked inputs match, COPY source digests recorded
+  in the history are identical, base layers identical.
+
+Evidence: `out/phase7/openshift/phase2-config-comparison.json` plus the
+layer analyses recorded above.
+
+### 4. Qualified-parent pin and the child targets
+
+`images/build.yaml` pins the **qualified Phase 3** hotel-patrol digest
+(`5918e10c…`) as `parentDigest` for mat-camera/viewer/guard and
+warehouse-worker — the live-qualified parent is part of the release
+definition, like a base image. The independently rebuilt hotel-patrol
+(`01f4391d…`) is proven content-identical (finding 2), but the pin
+requires the exact qualified bytes. Resolution: the published qualified
+parent is consumed **by digest** — copied digest-preserving into the
+empty project
+(`physical-ai-release/physical-ai-hotel-patrol:qualified-parent →
+sha256:5918e10c…`) via skopeo, and the child builds use
+`--parent-release out/phase7/qualified-parent`.
+
+### 5. OpenShift rebuild — all 12 targets PASSED
+
+| Target | First site | Empty project |
+|---|---|---|
+| robotics-base | `19acecb2…` | `869c6016…` |
+| hotel-patrol | `5918e10c…` | `01f4391d…` (content-proven identical) |
+| sam3-adapter | `5ce196d7…` | `1337bafc…` |
+| sam3-server | `642e7d42…` | `1c4c0f5b…` (content-proven identical) |
+| zenoh-router | `c5847807…` | `63ad71a4…` |
+| zenoh-bridge | `6b0ec817…` | `b345dabb…` |
+| mat-camera | `4a7720e6…` | `e92c2476…` |
+| mat-viewer | `f0f5680d…` | `6f5408c7…` |
+| mat-guard | `4953cf77…` | `4b5cbc87…` |
+| warehouse-worker | `b7ecd59b…` | `678f445c…` |
+| warehouse-serving | `f5f174dd…` | `724f847c…` |
+| warehouse-training | `a3dbca51…` | `4fa06a74…` |
+
+All checks passed (provenance per target under
+`out/phase7/openshift/`). One transient failure: warehouse-serving hit
+`BuildPodEvicted` (node memory pressure while unpacking the 4.5 GB
+pytorch base); it passed on retry on a different node.
+
+### 6. podman rebuild (arm64 host, amd64 under emulation)
+
+- smoke: **PASSED** end-to-end (`4611aab9…`).
+- phase2 group: robotics-base `48b91733…`, hotel-patrol `f567232a…`,
+  sam3-adapter `515c2891…`, sam3-server `5a5d9399…` — all four built,
+  checked and pushed. The libkrun VM crashed twice at heavy sustained
+  moments ("server probably quit: unexpected EOF"); the retry completed
+  three targets plus the sam3-server build before dying at its final
+  push. The interrupted steps were completed with the documented check
+  and push commands, and the evidence dir was reconstructed
+  (`out/phase7/podman/phase2/`, provenance note included).
+- transport, warehouse-serving, warehouse-training, mat ×3,
+  warehouse-worker: chained with per-target retry + VM restart
+  (`out/phase7/podman/` as they complete).
+
+### 7. Learning workflow with the empty-project image — PASSED
+
+`tools/deck_run.py` (generalized via `DECK_RUN_OUTPUT` and
+`TRAINING_IMAGE_RELEASE`) ran the adapt pipeline with the
+empty-project `warehouse-training` image (`4fa06a74…`), the frozen
+training-time code (`2483105f…`) and the frozen manifest
+(`99d1aa26…`): run `14da5ccc…` — **bit-for-bit reproduction of the
+deployed v3 checkpoint a third time** (`03ee97ee…`, plus fit.json,
+vision.pt, telemetry.pt). Registry readback passed. Records:
+`out/phase7/learning/`.
+
+### 8. Transfer-deck demo with the new images
+
+The five-delivery comparison runs with the empty-project
+worker/router/bridge images (`out/phase7/deck-values.yaml`,
+`tools/compare-deliveries-phase7`), pull grants added for the delivery
+and pipeline service accounts. Result: **PASSED** — see §10 below.
+
+### 10. Transfer-deck demo with the new images — PASSED
+
+Five deliveries with the empty-project worker/router/bridge images
+(`out/phase7/deck-values.yaml`, `tools/compare-deliveries-phase7`):
+
+| Delivery | Side | bay_s | vs Phase 5 |
+|---|---|---|---|
+| p0-v1 | right | 69.390 | +0.036 s |
+| p0-v3 | **left** | **48.806** | +0.208 s |
+| p1-v1 | right | 69.230 | −0.220 s |
+| p1-v3 | right | 69.376 | −0.040 s |
+| rollback-v1 | right | 69.178 | — |
+
+All ten decisions `mode=served` with verified identities; the
+candidate's 20.6 s AI saving reproduced; rollback verified
+(`out/phase7/comparison/verdict.json`).
+
+### 11. Resilience tests — ALL PASSED
+
+([evidence](evidence/phase-7-20261221/resilience.json)) Using the
+empty-project images:
+
+- **Router interruption** (two trials): killing the zenoh router pod
+  mid-mission — late and early (~30 s, router permanently gone) — does
+  not corrupt or stall the delivery; both runs completed normally with
+  served decisions and zero restart loops. The critical federation
+  exchange completes before the kill window and the mission client
+  reaches the predictor directly over https.
+- **Cancellation**: mid-mission `helm uninstall` tears down in 35 s
+  with zero leftover pods or ConfigMaps; shared services untouched.
+- **Evidence export + recovery**: the run directory is continuously
+  exportable; a mid-mission export is consistent, the post-completion
+  recovery export is complete, and teardown leaves nothing behind.
+
+## Open items
+
+- Mat detour demo with the new images (needs L40S render node, client
+  secret copy, staging + operator gate; the Phase 4 warm-up races are
+  a known risk)
+- Hotel patrol demo with the new image — **capacity-blocked risk**: all
+  large workers sit at 82–92% CPU requests, the same saturation that
+  deferred the Phase 3 patrol regression
+- podman chain completion (transport, warehouse ×2, mat ×3,
+  warehouse-worker under emulation)
+- Publication: release tag, charts, manifests, replays, audit summaries
+
+### 9. Deployment note — default-SA image pulls
+
+The first transfer-deck attempt failed: the deck chart's rmf/nav2 pods
+carry no `serviceAccountName` (they mount no SA token), so they pull
+under the namespace `default` SA, which had no grant for the
+`physical-ai-release` imagestreams. Phases 5/6 masked this because the
+delivery nodes had the zhang-test images cached. Resolution (no chart
+edit): bind `release-worker-pull` to warehouse-energy's `default` SA —
+recorded in the developer guide's deployment notes.

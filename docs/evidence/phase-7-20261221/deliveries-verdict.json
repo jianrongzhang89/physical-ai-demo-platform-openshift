@@ -1,0 +1,121 @@
+{
+  "passed": true,
+  "failures": [],
+  "deliveries": {
+    "p0-v1": {
+      "version": "v1",
+      "side": "right",
+      "bay_s": 69.39000000000001,
+      "delivery_s": 200.388,
+      "decisions": {
+        "aisle": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 75.55359974503517
+        },
+        "bay": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 111.68111115694046
+        }
+      },
+      "reference": {
+        "side": "right",
+        "bay_s": 69.35399999999998,
+        "same_side": true,
+        "delta_bay_s": 0.036000000000029786
+      }
+    },
+    "p0-v3": {
+      "version": "v3",
+      "side": "left",
+      "bay_s": 48.80599999999998,
+      "delivery_s": 179.368,
+      "decisions": {
+        "aisle": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 79.31143417954445
+        },
+        "bay": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 126.35031342506409
+        }
+      },
+      "reference": {
+        "side": "left",
+        "bay_s": 48.59800000000001,
+        "same_side": true,
+        "delta_bay_s": 0.20799999999997
+      }
+    },
+    "p1-v1": {
+      "version": "v1",
+      "side": "right",
+      "bay_s": 69.22999999999999,
+      "delivery_s": 199.798,
+      "decisions": {
+        "aisle": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 73.22082668542862
+        },
+        "bay": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 106.78260028362274
+        }
+      },
+      "reference": {
+        "side": "right",
+        "bay_s": 69.45000000000002,
+        "same_side": true,
+        "delta_bay_s": -0.22000000000002728
+      }
+    },
+    "p1-v3": {
+      "version": "v3",
+      "side": "right",
+      "bay_s": 69.376,
+      "delivery_s": 199.716,
+      "decisions": {
+        "aisle": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 71.61608710885048
+        },
+        "bay": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 104.21318933367729
+        }
+      },
+      "reference": {
+        "side": "right",
+        "bay_s": 69.416,
+        "same_side": true,
+        "delta_bay_s": -0.03999999999999204
+      }
+    },
+    "rollback-v1": {
+      "version": "v1",
+      "side": "right",
+      "bay_s": 69.178,
+      "delivery_s": 200.034,
+      "decisions": {
+        "aisle": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 88.64087983965874
+        },
+        "bay": {
+          "mode": "served",
+          "identity_ok": true,
+          "latency_ms": 106.8338192999363
+        }
+      },
+      "rollback_verified": true
+    }
+  }
+}
